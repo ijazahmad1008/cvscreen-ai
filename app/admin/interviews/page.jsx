@@ -1,0 +1,2 @@
+import AdminShell from '@/components/layout/AdminShell';import {getCurrentUser} from '@/lib/auth/guards';import {applicationsRepository} from '@/lib/repositories';import InterviewCoordinator from '@/components/admin/InterviewCoordinator';
+export const dynamic='force-dynamic';export default async function Page(){const [user,apps]=await Promise.all([getCurrentUser(),applicationsRepository.getAll()]);return <AdminShell user={user}><InterviewCoordinator candidates={apps.filter(a=>a.status!=='draft')}/></AdminShell>}

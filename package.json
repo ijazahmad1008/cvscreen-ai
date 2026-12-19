@@ -1,0 +1,38 @@
+{
+  "name": "cvscreen-ai",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build --webpack",
+    "start": "next start",
+    "seed": "node scripts/seed.js",
+    "migrate:firebase": "node scripts/migrate-to-firebase.js",
+    "sync:firebase": "node scripts/sync-firestore-collections.js",
+    "test": "node --import ./tests/register-loader.mjs --test tests"
+  },
+  "dependencies": {
+    "@google/generative-ai": "^0.21.0",
+    "bcryptjs": "^2.4.3",
+    "chart.js": "^4.6.3",
+    "firebase-admin": "^13.10.0",
+    "jose": "^5.9.6",
+    "lucide-react": "^1.91.0",
+    "mammoth": "^1.8.0",
+    "next": "^16.5.1",
+    "nodemailer": "^10.6.7",
+    "pdf-parse": "^1.1.1",
+    "react": "^19.3.1",
+    "react-chartjs-2": "^6.0.0",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.47",
+    "tailwindcss": "^3.4.14"
+  },
+  "engines": {
+    "node": ">=20.9.0"
+  }
+}

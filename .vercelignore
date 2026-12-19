@@ -1,0 +1,11 @@
+node_modules
+.next
+.env.local
+storage/firebase-service-account.json
+cvscreen-ai-firebase-adminsdk-*.json
+storage/data/*.json
+storage/cvs/*.pdf
+storage/cvs/*.docx
+storage/cvs/*.json
+Start_Project.bat
+tests

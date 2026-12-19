@@ -1,0 +1,214 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* SectionSoft Enterprise Light Palette */
+  --primary: #2563EB;
+  --primary-text: #1D4ED8;
+  --primary-hover: #1D4ED8;
+  --primary-active: #1E40AF;
+  --primary-fg: #FFFFFF;
+  --primary-subtle: #EFF6FF;
+  --primary-border: #BFDBFE;
+
+  --brand-accent: #6D28D9;
+  --brand-accent-subtle: #F5F3FF;
+  --brand-accent-border: #DDD6FE;
+
+  --accent-purple: #6D28D9;
+  --accent-teal: #0284C7;
+  --accent-teal-subtle: #E0F2FE;
+
+  /* Semantic Status */
+  --success: #059669;
+  --success-subtle: #ECFDF5;
+  --success-border: #A7F3D0;
+  --success-fg: #065F46;
+
+  --warning: #D97706;
+  --warning-subtle: #FFFBEB;
+  --warning-border: #FDE68A;
+  --warning-fg: #92400E;
+
+  --danger: #DC2626;
+  --danger-subtle: #FEF2F2;
+  --danger-border: #FECACA;
+  --danger-fg: #991B1B;
+
+  --info: #0284C7;
+  --info-subtle: #F0F9FF;
+  --info-border: #BAE6FD;
+  --info-fg: #075985;
+
+  /* Surfaces & Text */
+  --bg-app: #F8FAFC;
+  --surface-card: #FFFFFF;
+  --surface-elevated: #FFFFFF;
+  --surface-muted: #F1F5F9;
+  --surface-border: #E2E8F0;
+
+  --text-main: #0F172A;
+  --text-muted: #64748B;
+  --text-subtle: #64748B;
+
+  /* Sidebar */
+  --sidebar-bg: #0F172A;
+  --sidebar-fg: #94A3B8;
+  --sidebar-fg-active: #FFFFFF;
+  --sidebar-item-active: rgba(37, 99, 235, 0.18);
+  --sidebar-border: #1E293B;
+}
+
+[data-theme="dark"] {
+  /* SectionSoft Enterprise Dark Palette */
+  --primary: #3B82F6;
+  --primary-text: #60A5FA;
+  --primary-hover: #2563EB;
+  --primary-active: #1D4ED8;
+  --primary-fg: #FFFFFF;
+  --primary-subtle: rgba(59, 130, 246, 0.14);
+  --primary-border: rgba(96, 165, 250, 0.32);
+
+  --brand-accent: #8B5CF6;
+  --brand-accent-subtle: rgba(139, 92, 246, 0.14);
+  --brand-accent-border: rgba(139, 92, 246, 0.32);
+
+  --accent-purple: #8B5CF6;
+  --accent-teal: #38BDF8;
+  --accent-teal-subtle: rgba(56, 189, 248, 0.14);
+
+  --success: #10B981;
+  --success-subtle: rgba(16, 185, 129, 0.14);
+  --success-border: rgba(52, 211, 153, 0.3);
+  --success-fg: #34D399;
+
+  --warning: #F59E0B;
+  --warning-subtle: rgba(245, 158, 11, 0.14);
+  --warning-border: rgba(251, 191, 36, 0.3);
+  --warning-fg: #FBBF24;
+
+  --danger: #EF4444;
+  --danger-subtle: rgba(239, 68, 68, 0.14);
+  --danger-border: rgba(248, 113, 113, 0.32);
+  --danger-fg: #FCA5A5;
+
+  --info: #38BDF8;
+  --info-subtle: rgba(56, 189, 248, 0.14);
+  --info-border: rgba(56, 189, 248, 0.3);
+  --info-fg: #7DD3FC;
+
+  --bg-app: #0B1120;
+  --surface-card: #111C2E;
+  --surface-elevated: #1E293B;
+  --surface-muted: #1E293B;
+  --surface-border: #334155;
+
+  --text-main: #F1F5F9;
+  --text-muted: #94A3B8;
+  --text-subtle: #94A3B8;
+
+  --sidebar-bg: #0F172A;
+  --sidebar-fg: #94A3B8;
+  --sidebar-fg-active: #F8FAFC;
+  --sidebar-item-active: rgba(96, 165, 250, 0.16);
+  --sidebar-border: #1E293B;
+}
+
+/* Native form controls follow the active theme cleanly */
+:root { color-scheme: light; }
+[data-theme="dark"] { color-scheme: dark; }
+select, input, textarea { color: var(--text-main); }
+input::placeholder, textarea::placeholder { color: var(--text-subtle); opacity: 1; }
+select option, select optgroup {
+  background-color: var(--surface-card);
+  color: var(--text-main);
+}
+select option:disabled { color: var(--text-subtle); }
+input:-webkit-autofill, textarea:-webkit-autofill, select:-webkit-autofill {
+  -webkit-text-fill-color: var(--text-main);
+  box-shadow: 0 0 0 1000px var(--surface-card) inset;
+}
+
+html, body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+body {
+  background-color: var(--bg-app);
+  color: var(--text-main);
+  font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  min-height: 100vh;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+/* Enterprise subtle elevations */
+.shadow-soft {
+  box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
+}
+.shadow-card {
+  box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.04);
+}
+[data-theme="dark"] .shadow-soft,
+[data-theme="dark"] .shadow-card {
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.35);
+}
+
+/* Prevent iOS Safari viewport zoom when focusing inputs on mobile */
+@media (max-width: 639px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* Hide visible scrollbar tracks without disabling scroll (used in sidebar & horizontal tabs) */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Refined scrollbars for main content */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--surface-border);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-subtle);
+}
+
+/* WCAG 2.2 AA visible keyboard focus ring */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+button, a, input, select, textarea { touch-action: manipulation; }
+
+/* Responsive tables transform into stacked cards on phone viewports while keeping table semantics */
+@media (max-width: 767px) {
+  .responsive-data-table { display: block; width: 100%; }
+  .responsive-data-table thead { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+  .responsive-data-table tbody { display: grid; gap: 0.75rem; padding: 0.75rem; }
+  .responsive-data-table tbody tr { display: grid; gap: 0.25rem; padding: 0.875rem; border: 1px solid var(--surface-border); border-radius: 0.75rem; background: var(--surface-card); }
+  .responsive-data-table tbody td { display: grid; grid-template-columns: minmax(6.25rem, 36%) minmax(0, 1fr); gap: 0.5rem; padding: 0.35rem 0.125rem; overflow-wrap: anywhere; align-items: center; }
+  .responsive-data-table tbody td[data-label]::before { content: attr(data-label); color: var(--text-muted); font-size: 0.6875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+  .responsive-data-table tbody td:not([data-label]) { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
