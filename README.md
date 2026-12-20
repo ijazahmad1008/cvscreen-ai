@@ -7,7 +7,7 @@
 ![JavaScript](https://img.shields.io/badge/JavaScript-black?logo=javascript)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-white?logo=tailwindcss)
 ![Node.js](https://img.shields.io/badge/Node.js-white?logo=nodedotjs)
-![Firebase](https://img.shields.io/badge/Firebase-black?logo=firebase)
+![Sopa database](https://img.shields.io/badge/Sopa database-black?logo=Sopa database)
 ![Google Gemini](https://img.shields.io/badge/Google-Gemini-blue)
 
 ## Overview
