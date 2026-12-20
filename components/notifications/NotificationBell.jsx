@@ -38,8 +38,7 @@ export default function NotificationBell({ audience = 'applicant', signedIn = tr
     }
     try { setReadIds(JSON.parse(localStorage.getItem(storageKey) || '[]')); } catch { setReadIds([]); }
     load(true);
-    const timer = window.setInterval(() => load(false), 20000);
-    return () => window.clearInterval(timer);
+    // Refresh again when the user opens the bell instead of polling idle tabs.
   }, [load, signedIn, storageKey]);
 
   useEffect(() => {
