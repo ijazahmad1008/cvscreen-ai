@@ -128,12 +128,11 @@ export default function ExecutiveDashboard({ applications = [], interviews = [],
     ];
 
     const computedMetrics = metricDefs.map((m) => {
-      let trend;
+      let trend = null;
       if (m.prev === 0) {
-        trend = {
-          value: null,
-          label: m.curr > 0 ? `${m.curr} in last 7 days · no prior baseline` : 'No activity in last 14 days',
-        };
+        if (m.curr > 0) {
+          trend = { value: null, label: `${m.curr} in last 7 days` };
+        }
       } else {
         const pctDiff = Math.round(((m.curr - m.prev) / m.prev) * 100);
         trend = {
@@ -414,7 +413,7 @@ export default function ExecutiveDashboard({ applications = [], interviews = [],
                     <strong className="text-[var(--text-main)]">{stage.count}</strong>
                     {' · '}
                     {idx === 0
-                      ? '100% baseline'
+                      ? '100%'
                       : `${stage.stageConv}% from ${stage.prevName}`}
                   </span>
                 </div>

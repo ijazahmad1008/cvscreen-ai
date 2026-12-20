@@ -12,22 +12,22 @@ storage/cvs/*.json
 .vercel
 .env*
 
-# Security and private data
+# Private files and credentials
+/storage/
+/Testing Phase/
 .env
 .env.*
 !.env.example
 *firebase-adminsdk*.json
-*service-account*.json
 *serviceAccount*.json
 *.pem
 *.key
-/storage/
+
+# Dependencies and build
 /node_modules/
 /.next/
 /.vercel/
+
+# Archives and logs
 *.zip
 *.log
-*service-account*.json
-*serviceAccount*.json
-*.key
-/node_modules/

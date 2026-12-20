@@ -53,11 +53,11 @@
   --text-subtle: #64748B;
 
   /* Sidebar */
-  --sidebar-bg: #0F172A;
-  --sidebar-fg: #94A3B8;
-  --sidebar-fg-active: #FFFFFF;
-  --sidebar-item-active: rgba(37, 99, 235, 0.18);
-  --sidebar-border: #1E293B;
+  --sidebar-bg: #FFFFFF;
+  --sidebar-fg: #475569;
+  --sidebar-fg-active: #0F172A;
+  --sidebar-item-active: rgba(37, 99, 235, 0.10);
+  --sidebar-border: #E2E8F0;
 }
 
 [data-theme="dark"] {

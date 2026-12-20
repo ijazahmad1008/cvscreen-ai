@@ -15,7 +15,7 @@ const signupSchema = z.object({
 });
 
 export async function POST(request) {
-  const throttle = rateLimit(request, 'signup', { limit: 5, windowMs: 60 * 60_000 });
+  const throttle = rateLimit(request, 'signup', { limit: 30, windowMs: 60 * 60_000 });
   if (!throttle.allowed) return NextResponse.json({ error: 'Too many signup attempts. Please try again later.' }, { status: 429, headers: { 'Retry-After': String(throttle.retryAfter) } });
   try {
     const body = await request.json();

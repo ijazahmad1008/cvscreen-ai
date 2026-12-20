@@ -10,8 +10,7 @@ import { formatPktDate } from '@/lib/utils/timezone';
 import {
   applicationsRepository,
   interviewsRepository,
-  positionsRepository,
-  statusEventsRepository
+  positionsRepository
 } from '@/lib/repositories';
 import {
   CheckCircle2,
@@ -25,7 +24,6 @@ import {
   Sparkles,
   Lightbulb,
   ShieldCheck,
-  Rocket,
   Video,
   ExternalLink
 } from 'lucide-react';
@@ -44,9 +42,8 @@ export default async function ApplicationProgressPage({ params }) { params = awa
     notFound();
   }
 
-  const [position, allEvents, appInterviews] = await Promise.all([
+  const [position, appInterviews] = await Promise.all([
     positionsRepository.getById(app.positionId),
-    statusEventsRepository.getAll(),
     interviewsRepository.getByApplicationId(app.id),
   ]);
   const scheduledInterviews = (appInterviews || [])
@@ -56,9 +53,6 @@ export default async function ApplicationProgressPage({ params }) { params = awa
   const safeMeetingUrl = latestInterview?.meetingLink && /^https?:\/\//i.test(latestInterview.meetingLink.trim())
     ? latestInterview.meetingLink.trim()
     : null;
-  const events = allEvents
-    .filter((e) => String(e.applicationId) === String(app.id))
-    .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
 
   // Compute Indicative Skill Match (Public: only skill overlap, never internal HR score)
   const candidateSkills = (app.skills || []).map((s) => String(s).toLowerCase().trim());
@@ -77,20 +71,12 @@ export default async function ApplicationProgressPage({ params }) { params = awa
     indicativeScore = Math.min(100, Math.max(20, Math.round(reqRatio * 80 + prefRatio * 20)));
   }
 
-  // 5 Canonical Stages mapped to SPEC Section 11 & Mockup 2
-  const statusRanks = {
-    submitted: 1,
-    ai_screening: 2,
-    in_review: 2,
-    shortlisted: 3,
-    interview: 4,
-    selected: 5,
-    rejected: 5
-  };
-
-  const currentRank = statusRanks[app.status] || 1;
   const isRejected = app.status === 'rejected';
+  const isSelected = app.status === 'selected';
+  const interviewScheduled = Boolean(latestInterview) || app.status === 'interview' || isSelected;
+  const decided = isRejected || isSelected;
 
+  // Simple applicant-facing progress: submitted -> waiting for response -> interview (then the outcome).
   const timelineItems = [
     {
       id: 'step_1',
@@ -101,53 +87,44 @@ export default async function ApplicationProgressPage({ params }) { params = awa
     },
     {
       id: 'step_2',
-      title: 'Application Review & Verification',
-      description: 'Our recruitment team is reviewing your qualifications, skills, and CV.',
-      status: currentRank > 2 ? 'completed' : currentRank === 2 ? 'upcoming' : 'pending',
-      date: events.find((e) => e.to === 'ai_screening' || e.to === 'in_review')
-        ? formatPktDate(events.find((e) => e.to === 'ai_screening' || e.to === 'in_review').createdAt, 'In progress')
-        : currentRank >= 2
-        ? 'In progress'
-        : 'Pending'
-    },
-    {
-      id: 'step_3',
-      title: 'Shortlisted for Review',
-      description: 'Profile highlighted for senior engineering and team lead consideration.',
-      status: isRejected && currentRank < 3 ? 'rejected' : currentRank > 3 ? 'completed' : currentRank === 3 ? 'upcoming' : 'pending',
-      date: events.find((e) => e.to === 'shortlisted')
-        ? formatPktDate(events.find((e) => e.to === 'shortlisted').createdAt, 'Shortlisted')
-        : currentRank >= 3
-        ? 'Shortlisted'
-        : 'Pending'
-    },
-    {
-      id: 'step_4',
-      title: 'Interview Scheduled',
-      description: latestInterview
-        ? `${latestInterview.date} at ${latestInterview.time} (${latestInterview.mode}) · ${latestInterview.mode === 'On-site' ? `Location: ${latestInterview.location}` : `Link: ${latestInterview.meetingLink}`}${latestInterview.notes ? ` · ${latestInterview.notes}` : ''}`
-        : 'Technical discussion and cultural alignment with the hiring team.',
-      status: isRejected && currentRank < 4 ? 'rejected' : currentRank > 4 ? 'completed' : currentRank === 4 ? 'upcoming' : 'pending',
-      date: latestInterview
-        ? `${latestInterview.date} · ${latestInterview.time}`
-        : events.find((e) => e.to === 'interview')
-        ? formatPktDate(events.find((e) => e.to === 'interview').createdAt, 'Scheduled')
-        : currentRank >= 4
-        ? 'Scheduled'
-        : 'Pending'
-    },
-    {
-      id: 'step_5',
-      title: isRejected ? 'Decision Reached' : 'Final Selection',
-      description: isRejected
-        ? 'Thank you for your interest. We encourage you to apply for future internship cycles.'
-        : app.status === 'selected'
-        ? 'Congratulations! You have been selected for this internship position.'
-        : 'Final hiring decisions made after completing technical interviews.',
-      status: isRejected ? 'rejected' : app.status === 'selected' ? 'completed' : 'pending',
-      date: isRejected || app.status === 'selected' ? 'Decided' : 'Pending'
+      title: 'Waiting for Response',
+      description: decided
+        ? 'Our recruitment team finished reviewing your application.'
+        : 'Our team is reviewing your qualifications, skills, and CV. If you are shortlisted, an interview invitation will be sent by email and appear in this portal.',
+      status: decided || interviewScheduled ? 'completed' : 'upcoming',
+      date: decided || interviewScheduled ? 'Reviewed' : 'In progress'
     }
   ];
+
+  if (!isRejected || latestInterview) {
+    timelineItems.push({
+      id: 'step_3',
+      title: 'Interview Scheduled',
+      description: latestInterview
+        ? `${latestInterview.date} at ${latestInterview.time} (${latestInterview.mode})${latestInterview.mode === 'On-site' ? ` · Location: ${latestInterview.location}` : latestInterview.meetingLink ? ` · Link: ${latestInterview.meetingLink}` : ''}`
+        : 'No interview scheduled yet. You will be notified when one is arranged.',
+      status: latestInterview ? 'completed' : app.status === 'interview' ? 'upcoming' : 'pending',
+      date: latestInterview ? `${latestInterview.date} · ${latestInterview.time}` : 'Pending'
+    });
+  }
+
+  if (isRejected) {
+    timelineItems.push({
+      id: 'step_final',
+      title: 'Decision Reached',
+      description: 'Thank you for your interest. We encourage you to apply for future internship cycles.',
+      status: 'rejected',
+      date: 'Decided'
+    });
+  } else if (isSelected) {
+    timelineItems.push({
+      id: 'step_final',
+      title: 'Selected',
+      description: 'Congratulations! You have been selected for this internship position.',
+      status: 'completed',
+      date: 'Decided'
+    });
+  }
 
   return (
     <ApplicantShell user={user}>
@@ -392,23 +369,6 @@ export default async function ApplicationProgressPage({ params }) { params = awa
                   <span>Download My CV</span>
                 </a>
               )}
-            </div>
-
-            {/* Profile Completeness Card (Image 2) */}
-            <div className="p-5 bg-[var(--surface-card)] rounded-2xl border border-[var(--surface-border)] shadow-soft space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-xs font-bold text-[var(--text-main)]">
-                  <Rocket className="w-4 h-4 text-indigo-500" />
-                  <span>Profile Completeness</span>
-                </div>
-                <span className="text-xs font-bold text-[var(--primary)]">85%</span>
-              </div>
-              <div className="w-full h-2 rounded-full bg-[var(--surface-muted)] overflow-hidden">
-                <div className="h-full bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full w-[85%]" />
-              </div>
-              <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
-                Add projects and certifications to stand out to hiring managers.
-              </p>
             </div>
 
             {/* Interview Preparation Tip */}

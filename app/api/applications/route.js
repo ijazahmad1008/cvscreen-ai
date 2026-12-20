@@ -114,9 +114,19 @@ export async function POST(request) {
     if (action === 'submit') {
       const p = cleanData.personal;
       const e = cleanData.education;
-      if (!p.name?.trim() || !p.email?.trim() || !p.phone?.trim() || !p.location?.trim() || !cleanData.cvId ||
-          !e.degree?.trim() || !e.university?.trim() || !e.graduationYear || !cleanData.skills.length || body.confirmed !== true) {
-        return NextResponse.json({ error: 'Please complete required fields, upload your CV, add at least one skill, and confirm before submitting.' }, { status: 400 });
+      const missing = [];
+      if (!p.name?.trim()) missing.push('Full name');
+      if (!p.email?.trim()) missing.push('Email address');
+      if (!p.phone?.trim()) missing.push('Phone number');
+      if (!p.location?.trim()) missing.push('City / location');
+      if (!cleanData.cvId) missing.push('CV / Resume');
+      if (!e.degree?.trim()) missing.push('Degree / program');
+      if (!e.university?.trim()) missing.push('University / institute');
+      if (!e.graduationYear) missing.push('Graduation year');
+      if (!cleanData.skills.length) missing.push('At least one skill');
+      if (body.confirmed !== true) missing.push('Confirmation');
+      if (missing.length) {
+        return NextResponse.json({ error: `Please complete before submitting: ${missing.join(', ')}.` }, { status: 400 });
       }
       const cvMetadata = await getCvMetadata(cleanData.cvId);
       if (!cvMetadata) return NextResponse.json({ error: 'Please upload your CV again before submitting.' }, { status: 400 });
@@ -154,5 +164,31 @@ export async function POST(request) {
   } catch (err) {
     console.error('Application save error:', err);
     return NextResponse.json({ error: 'Could not save the application. Please try again.' }, { status: 500 });
+  }
+}
+
+export async function DELETE(request) {
+  try {
+    const user = await getCurrentUser();
+    if (!user) return NextResponse.json({ error: 'Please sign in first.' }, { status: 401 });
+    if (user.role !== 'applicant') return NextResponse.json({ error: 'Applicant portal access required.' }, { status: 403 });
+
+    const applicationId = new URL(request.url).searchParams.get('applicationId') || '';
+    if (!applicationId) return NextResponse.json({ error: 'Application reference is required.' }, { status: 400 });
+
+    const application = await applicationsRepository.getById(applicationId);
+    if (!application) return NextResponse.json({ error: 'Application not found.' }, { status: 404 });
+    if (String(application.userId) !== String(user.id)) {
+      return NextResponse.json({ error: 'You can only discard your own applications.' }, { status: 403 });
+    }
+    if (application.status !== 'draft') {
+      return NextResponse.json({ error: 'Only incomplete draft applications can be discarded.' }, { status: 400 });
+    }
+
+    await applicationsRepository.delete(applicationId);
+    return NextResponse.json({ success: true, message: 'Draft application discarded.' });
+  } catch (err) {
+    console.error('Application discard error:', err);
+    return NextResponse.json({ error: 'Could not discard the application. Please try again.' }, { status: 500 });
   }
 }

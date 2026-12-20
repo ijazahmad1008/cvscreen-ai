@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Search,
   FileCheck,
@@ -9,7 +10,6 @@ import {
   AlertCircle,
   CheckCircle2,
   RefreshCw,
-  ArrowUpRight,
   Info,
 } from 'lucide-react';
 import AvatarInitials from '@/components/ui/AvatarInitials';
@@ -27,6 +27,7 @@ import {
 import { getCandidateScore, formatShortDate } from '@/lib/constants/recruitmentStatus';
 
 export default function ScreeningResultsClient({ initialRows = [] }) {
+  const router = useRouter();
   const [rows, setRows] = useState(initialRows);
   const [q, setQ] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -94,7 +95,7 @@ export default function ScreeningResultsClient({ initialRows = [] }) {
       <PageHeader
         breadcrumbs={[{ label: 'Recruitment', href: '/admin/dashboard' }, { label: 'Screening Results' }]}
         title="AI Screening Results"
-        description="Inspect automated CV extraction scores, criteria breakdown previews, and processing status across submitted candidates."
+        description="Inspect automated CV extraction scores and processing status across submitted candidates."
       />
 
       {error && <ToastBanner tone="error" message={error} onDismiss={() => setError('')} />}
@@ -143,7 +144,7 @@ export default function ScreeningResultsClient({ initialRows = [] }) {
           <EmptyPanel
             icon={FileCheck}
             title="No screening results found"
-            description="Submitted candidate applications with uploaded CVs will appear here with their evaluation breakdowns."
+            description="Submitted candidate applications with uploaded CVs will appear here with their screening scores."
           />
         ) : (
           <div className="overflow-x-auto">
@@ -153,7 +154,6 @@ export default function ScreeningResultsClient({ initialRows = [] }) {
                   <th className="px-4 py-3">Candidate</th>
                   <th className="px-4 py-3">Position</th>
                   <th className="px-4 py-3">AI Match</th>
-                  <th className="px-4 py-3">Criteria Breakdown</th>
                   <th className="px-4 py-3">Screening Status</th>
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
@@ -162,9 +162,16 @@ export default function ScreeningResultsClient({ initialRows = [] }) {
                 {visible.map((r) => {
                   const score = getCandidateScore(r);
                   const st = deriveStatus(r);
-                  const breakdown = Array.isArray(r.result?.breakdown) ? r.result.breakdown : [];
                   return (
-                    <tr key={r.id} className="hover:bg-[var(--surface-muted)]/40 transition-colors">
+                    <tr
+                      key={r.id}
+                      tabIndex={0}
+                      onClick={() => router.push(`/admin/candidates/${r.id}`)}
+                      onKeyDown={(ev) => {
+                        if (ev.key === 'Enter') router.push(`/admin/candidates/${r.id}`);
+                      }}
+                      className="relative cursor-pointer transition-all duration-150 hover:z-10 hover:-translate-y-0.5 hover:shadow-md hover:bg-[var(--surface-muted)]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--primary)]"
+                    >
                       <td data-label="Candidate" className="px-4 py-3.5">
                         <div className="flex items-center gap-2.5 min-w-0">
                           <AvatarInitials name={r.personal?.name || 'Candidate'} size="sm" />
@@ -188,32 +195,17 @@ export default function ScreeningResultsClient({ initialRows = [] }) {
                         </div>
                       </td>
                       <td data-label="AI Match" className="px-4 py-3.5">
-                        <AiScoreIndicator score={score} showBar={true} />
-                      </td>
-                      <td data-label="Breakdown" className="px-4 py-3.5">
-                        {breakdown.length > 0 ? (
-                          <div className="flex flex-wrap gap-1 max-w-[260px]">
-                            {breakdown
-                              .filter((b) => Number(b.weight) > 0)
-                              .slice(0, 5)
-                              .map((b) => (
-                                <span
-                                  key={b.key}
-                                  title={`${b.label}: ${b.score}% (weight ${b.weight}%)`}
-                                  className="rounded border border-[var(--surface-border)] bg-[var(--surface-muted)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-main)] tabular-nums"
-                                >
-                                  {b.key.slice(0, 4)}: {b.score}%
-                                </span>
-                              ))}
-                          </div>
-                        ) : (
-                          <span className="text-xs text-[var(--text-muted)]">Not evaluated yet</span>
-                        )}
+                        <AiScoreIndicator score={score} showBar={false} />
                       </td>
                       <td data-label="Status" className="px-4 py-3.5">
                         <HrStatusBadge status={st} kind="screening" />
                       </td>
-                      <td data-label="Actions" className="px-4 py-3.5 sm:text-right">
+                      <td
+                        data-label="Actions"
+                        className="px-4 py-3.5 sm:text-right"
+                        onClick={(ev) => ev.stopPropagation()}
+                        onKeyDown={(ev) => ev.stopPropagation()}
+                      >
                         <div className="inline-flex items-center gap-1.5">
                           {r.cvId && (
                             <button
@@ -227,13 +219,6 @@ export default function ScreeningResultsClient({ initialRows = [] }) {
                               <span className="hidden xl:inline">Re-run</span>
                             </button>
                           )}
-                          <Link
-                            href={`/admin/candidates/${r.id}`}
-                            className="inline-flex items-center gap-1 h-8 rounded-lg border border-[var(--surface-border)] bg-[var(--surface-card)] hover:bg-[var(--surface-muted)] px-3 text-xs font-semibold text-[var(--text-main)] transition-colors"
-                          >
-                            <span>Dossier</span>
-                            <ArrowUpRight className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-                          </Link>
                         </div>
                       </td>
                     </tr>

@@ -19,7 +19,7 @@ function getSafeRedirect(raw) {
   ) {
     return raw;
   }
-  return '/positions';
+  return '/profile';
 }
 
 function SignupForm() {

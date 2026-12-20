@@ -38,12 +38,12 @@ if not exist .next\BUILD_ID (
 echo [4/4] Launching fast local server...
 echo.
 echo ===================================================
-echo Server is starting! Opening http://localhost:3000
+echo Server is starting! Opening http://localhost:3002
 echo (Keep this window open while using the software)
 echo ===================================================
 echo.
 
-start "" http://localhost:3000
+start "" http://localhost:3002
 call npm run start
 
 pause

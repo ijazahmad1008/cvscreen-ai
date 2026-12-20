@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import PublicNav from '@/components/layout/PublicNav';
 import Stepper from '@/components/ui/Stepper';
+import Modal from '@/components/ui/Modal';
 import Badge from '@/components/ui/Badge';
 import {
   CircleArrowLeft,
@@ -35,20 +36,20 @@ const empty = (user) => ({
     github: user?.github || ''
   },
   education: {
-    degree: '',
-    university: '',
-    graduationYear: '',
-    cgpa: '',
+    degree: user?.education?.degree || '',
+    university: user?.education?.university || '',
+    graduationYear: user?.education?.year || '',
+    cgpa: user?.education?.cgpa || '',
     cgpaType: 'CGPA',
     coursework: ''
   },
   experience: [],
   projects: [],
   certifications: [],
-  skills: [],
+  skills: Array.isArray(user?.skills) ? user.skills : [],
   coverNote: '',
-  cvId: '',
-  cvName: '',
+  cvId: user?.defaultCvId || '',
+  cvName: user?.defaultCvName || '',
   cvSize: 0,
   noExperience: false
 });
@@ -86,6 +87,8 @@ export default function ApplyWizard({ position, user, initialDraft }) {
   const [applicationId, setApplicationId] = useState(initialDraft?.id || '');
   const [trackingId, setTrackingId] = useState(initialDraft?.trackingId || '');
   const [busy, setBusy] = useState(false);
+  const [discardOpen, setDiscardOpen] = useState(false);
+  const [discarding, setDiscarding] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [confirmed, setConfirmed] = useState(false);
@@ -99,7 +102,9 @@ export default function ApplyWizard({ position, user, initialDraft }) {
     duration: '',
     description: ''
   });
+  const [experienceEditIndex, setExperienceEditIndex] = useState(-1);
   const [project, setProject] = useState({ name: '', description: '', link: '' });
+  const [projectEditIndex, setProjectEditIndex] = useState(-1);
   const [cert, setCert] = useState('');
 
   const stepLabels = [
@@ -113,6 +118,7 @@ export default function ApplyWizard({ position, user, initialDraft }) {
   const suggestions = position.requiredSkills || [];
 
   // Browser draft persistence (localStorage)
+  const [draftChecked, setDraftChecked] = useState(false);
   useEffect(() => {
     try {
       const saved = localStorage.getItem(`cvscreen-draft-${position.id}`);
@@ -126,6 +132,7 @@ export default function ApplyWizard({ position, user, initialDraft }) {
         }));
       }
     } catch {}
+    setDraftChecked(true);
   }, [position.id, initialDraft]);
 
   useEffect(() => {
@@ -133,6 +140,103 @@ export default function ApplyWizard({ position, user, initialDraft }) {
       localStorage.setItem(`cvscreen-draft-${position.id}`, JSON.stringify(data));
     } catch {}
   }, [data, position.id]);
+
+  const autoExtractedCvRef = useRef('');
+
+  function mergeExtracted(extracted) {
+    setData((current) => {
+      const fill = (existing, incoming) => existing || incoming || '';
+      const education = extracted.education || {};
+      return {
+        ...current,
+        personal: {
+          ...current.personal,
+          name: fill(current.personal.name, extracted.name),
+          email: fill(current.personal.email, extracted.email),
+          phone: fill(current.personal.phone, extracted.phone),
+          location: fill(current.personal.location, extracted.location),
+          linkedin: fill(current.personal.linkedin, extracted.linkedin),
+          github: fill(current.personal.github, extracted.github),
+        },
+        education: {
+          ...current.education,
+          degree: fill(current.education.degree, education.degree),
+          university: fill(current.education.university, education.university),
+          graduationYear: fill(current.education.graduationYear, education.graduationYear),
+          cgpa: fill(current.education.cgpa, education.cgpa),
+          cgpaType: education.cgpaType || current.education.cgpaType,
+          coursework: fill(current.education.coursework, education.coursework),
+        },
+        skills: [...new Set([...(current.skills || []), ...(extracted.skills || [])])],
+        experience: current.experience.length ? current.experience : (extracted.experience || []),
+        projects: current.projects.length ? current.projects : (extracted.projects || []),
+        certifications: [...new Set([...(current.certifications || []), ...(extracted.certifications || [])])],
+        coverNote: current.coverNote || extracted.summary || '',
+      };
+    });
+  }
+
+  async function extractCvDetails(cvId, { jumpToReview = false } = {}) {
+    const extractionResponse = await fetch('/api/applications/extract', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cvId })
+    });
+    let extractionResult = {};
+    try {
+      extractionResult = await extractionResponse.json();
+    } catch {
+      throw new Error('CV was uploaded, but text could not be read. Please upload a text-based PDF (.pdf) or Word (.docx) CV.');
+    }
+    if (!extractionResponse.ok) throw new Error(extractionResult.error || 'CV information could not be extracted.');
+    const extracted = extractionResult.extracted || {};
+    mergeExtracted(extracted);
+    setNotice(extractionResult.message || 'CV information extracted. Please review every field.');
+    if (jumpToReview) {
+      const skillCount = new Set([...(data.skills || []), ...(extracted.skills || [])]).size;
+      const edu = extracted.education || {};
+      const hasEducation = Boolean(
+        (data.education.degree || edu.degree) &&
+        (data.education.university || edu.university) &&
+        (data.education.graduationYear || edu.graduationYear)
+      );
+      // Land on the first step that still needs the applicant's input instead of skipping ahead blindly.
+      setStep(skillCount === 0 ? 3 : hasEducation ? 4 : 1);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
+  // If the applicant already has a CV on their profile, read it once per browser and
+  // pre-fill the whole form (only empty fields are filled, nothing typed is overwritten).
+  useEffect(() => {
+    if (!draftChecked) return;
+    const cvId = data.cvId;
+    if (!cvId) return;
+    if (autoExtractedCvRef.current === cvId) return;
+    try {
+      if (localStorage.getItem(`cvscreen-cv-extract-v3-${cvId}`)) return;
+    } catch {
+      /* ignore storage errors */
+    }
+    autoExtractedCvRef.current = cvId;
+    const wasEmpty =
+      (data.skills || []).length === 0 &&
+      (data.experience || []).length === 0 &&
+      (data.projects || []).length === 0;
+    setBusy(true);
+    setNotice('Reading your CV and filling the application for you...');
+    extractCvDetails(cvId, { jumpToReview: wasEmpty })
+      .then(() => {
+        try {
+          localStorage.setItem(`cvscreen-cv-extract-v3-${cvId}`, '1');
+        } catch {
+          /* ignore storage errors */
+        }
+      })
+      .catch((e) => setError(e.message))
+      .finally(() => setBusy(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data.cvId, draftChecked]);
 
   const update = (section, key, value) =>
     setData((v) => ({ ...v, [section]: { ...v[section], [key]: value } }));
@@ -164,6 +268,33 @@ export default function ApplyWizard({ position, user, initialDraft }) {
       return false;
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function discardApplication() {
+    setDiscarding(true);
+    setError('');
+    try {
+      if (applicationId) {
+        const res = await fetch(`/api/applications?applicationId=${encodeURIComponent(applicationId)}`, {
+          method: 'DELETE'
+        });
+        if (!res.ok) {
+          const result = await res.json().catch(() => ({}));
+          throw new Error(result.error || 'Could not discard the draft application.');
+        }
+      }
+      try {
+        localStorage.removeItem(`cvscreen-draft-${position.id}`);
+      } catch {}
+      setDiscardOpen(false);
+      router.push(`/positions/${position.id}`);
+      router.refresh();
+    } catch (e) {
+      setError(e.message);
+      setDiscardOpen(false);
+    } finally {
+      setDiscarding(false);
     }
   }
 
@@ -208,50 +339,9 @@ export default function ApplyWizard({ position, user, initialDraft }) {
         cvName: result.cvName,
         cvSize: file.size
       }));
-      setNotice('CV uploaded. Extracting information...');
-      const extractionResponse = await fetch('/api/applications/extract', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ cvId: result.cvId })
-      });
-      let extractionResult = {};
-      try {
-        extractionResult = await extractionResponse.json();
-      } catch {
-        throw new Error('CV was uploaded, but text could not be read. Please upload a text-based PDF (.pdf) or Word (.docx) CV.');
-      }
-      if (!extractionResponse.ok) throw new Error(extractionResult.error || 'CV uploaded, but information could not be extracted.');
-      const extracted = extractionResult.extracted || {};
-      setData((current) => {
-        const fill = (existing, incoming) => existing || incoming || '';
-        const education = extracted.education || {};
-        return {
-          ...current,
-          personal: {
-            ...current.personal,
-            name: fill(current.personal.name, extracted.name),
-            email: fill(current.personal.email, extracted.email),
-            phone: fill(current.personal.phone, extracted.phone),
-            location: fill(current.personal.location, extracted.location),
-            linkedin: fill(current.personal.linkedin, extracted.linkedin),
-            github: fill(current.personal.github, extracted.github),
-          },
-          education: {
-            ...current.education,
-            degree: fill(current.education.degree, education.degree),
-            university: fill(current.education.university, education.university),
-            graduationYear: fill(current.education.graduationYear, education.graduationYear),
-            cgpa: fill(current.education.cgpa, education.cgpa),
-            cgpaType: education.cgpaType || current.education.cgpaType,
-            coursework: fill(current.education.coursework, education.coursework),
-          },
-          skills: [...new Set([...(current.skills || []), ...(extracted.skills || [])])],
-          experience: current.experience.length ? current.experience : (extracted.experience || []),
-          projects: current.projects.length ? current.projects : (extracted.projects || []),
-          certifications: [...new Set([...(current.certifications || []), ...(extracted.certifications || [])])],
-        };
-      });
-      setNotice(extractionResult.message || 'CV information extracted. Please review the fields.');
+      autoExtractedCvRef.current = result.cvId;
+      setNotice('CV uploaded. Extracting information from your CV...');
+      await extractCvDetails(result.cvId, { jumpToReview: true });
     } catch (e) {
       setError(e.message);
     } finally {
@@ -297,6 +387,34 @@ export default function ApplyWizard({ position, user, initialDraft }) {
     return true;
   }
 
+  // Used on final submit: checks every required section no matter which step is open,
+  // and sends the applicant to the first step that still needs attention.
+  function validateSubmission() {
+    const p = data.personal;
+    const e = data.education;
+    if (!p.name.trim() || !p.email.trim() || !p.phone.trim() || !p.location.trim() || !data.cvId) {
+      setStep(0);
+      setError('Complete all required personal details and upload your CV.');
+      return false;
+    }
+    if (!/^\S+@\S+\.\S+$/.test(p.email)) {
+      setStep(0);
+      setError('Enter a valid email address.');
+      return false;
+    }
+    if (!e.degree.trim() || !e.university.trim() || !e.graduationYear) {
+      setStep(1);
+      setError('Degree, university, and graduation year are required.');
+      return false;
+    }
+    if (data.skills.length === 0) {
+      setStep(3);
+      setError('Add at least one technical or professional skill to continue.');
+      return false;
+    }
+    return true;
+  }
+
   async function next() {
     if (!validate()) return;
     const ok = await saveDraft(true);
@@ -309,6 +427,7 @@ export default function ApplyWizard({ position, user, initialDraft }) {
 
   async function submit() {
     if (!validate()) return;
+    if (!validateSubmission()) return;
     if (!confirmed) {
       setError('Please confirm that your information is accurate.');
       return;
@@ -375,6 +494,15 @@ export default function ApplyWizard({ position, user, initialDraft }) {
             >
               <Save className="w-3.5 h-3.5 text-[var(--primary)]" />
               <span>Save Draft</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setDiscardOpen(true)}
+              disabled={busy || discarding}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-rose-500/40 text-rose-700 dark:text-rose-300 text-xs font-semibold hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors disabled:opacity-50"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Discard</span>
             </button>
             {trackingId && (
               <span className="text-[11px] font-mono font-medium px-2.5 py-1 rounded-lg bg-[var(--surface-muted)] text-[var(--text-muted)]">
@@ -534,22 +662,6 @@ export default function ApplyWizard({ position, user, initialDraft }) {
                       </div>
                     )}
                   </div>
-
-                  {/* Cover Note */}
-                  <label className="block text-xs font-semibold text-[var(--text-main)]">
-                    Cover Note <span className="font-normal text-[var(--text-muted)]">(optional, max 500 chars)</span>
-                    <textarea
-                      maxLength={500}
-                      rows={4}
-                      value={data.coverNote}
-                      onChange={(e) => setData((v) => ({ ...v, coverNote: e.target.value }))}
-                      placeholder="Briefly describe why you are excited about this internship and what makes you a great fit..."
-                      className={`${inputClass} mt-1.5`}
-                    />
-                    <span className="block text-right text-[10px] text-[var(--text-muted)] mt-1">
-                      {data.coverNote.length} / 500
-                    </span>
-                  </label>
                 </div>
               )}
 
@@ -675,13 +787,21 @@ export default function ApplyWizard({ position, user, initialDraft }) {
                           type="button"
                           onClick={() => {
                             if (experience.organization.trim() && experience.role.trim()) {
-                              setData((v) => ({ ...v, experience: [...v.experience, experience] }));
+                              if (experienceEditIndex >= 0) {
+                                setData((v) => ({
+                                  ...v,
+                                  experience: v.experience.map((x, j) => (j === experienceEditIndex ? experience : x))
+                                }));
+                                setExperienceEditIndex(-1);
+                              } else {
+                                setData((v) => ({ ...v, experience: [...v.experience, experience] }));
+                              }
                               setExperience({ organization: '', role: '', duration: '', description: '' });
                             }
                           }}
                           className="px-3.5 py-1.5 rounded-lg bg-[var(--primary)] text-white text-xs font-semibold hover:opacity-90"
                         >
-                          + Add Experience Entry
+                          {experienceEditIndex >= 0 ? 'Save Experience Entry' : '+ Add Experience Entry'}
                         </button>
                       </div>
                     )}
@@ -689,20 +809,48 @@ export default function ApplyWizard({ position, user, initialDraft }) {
                     {data.experience.map((x, i) => (
                       <div
                         key={i}
-                        className="flex items-center justify-between p-3 rounded-xl border border-[var(--surface-border)] bg-[var(--surface-card)] text-xs"
+                        className="p-3 rounded-xl border border-[var(--surface-border)] bg-[var(--surface-card)] text-xs space-y-1.5"
                       >
-                        <div>
-                          <span className="font-bold text-[var(--text-main)]">{x.role}</span> at{' '}
-                          <span className="font-semibold text-[var(--primary)]">{x.organization}</span>
-                          {x.duration && <span className="text-[var(--text-muted)] ml-2">({x.duration})</span>}
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <span className="font-bold text-[var(--text-main)]">{x.role || 'Experience'}</span>
+                            {x.organization && <> at <span className="font-semibold text-[var(--primary)]">{x.organization}</span></>}
+                            {x.duration && <span className="text-[var(--text-muted)] ml-2">({x.duration})</span>}
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setExperience({
+                                  organization: x.organization || '',
+                                  role: x.role || '',
+                                  duration: x.duration || '',
+                                  description: x.description || ''
+                                });
+                                setExperienceEditIndex(i);
+                              }}
+                              className="text-[var(--primary)] hover:underline text-[11px] font-semibold"
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setData((v) => ({ ...v, experience: v.experience.filter((_, j) => j !== i) }));
+                                if (experienceEditIndex === i) {
+                                  setExperienceEditIndex(-1);
+                                  setExperience({ organization: '', role: '', duration: '', description: '' });
+                                }
+                              }}
+                              className="text-rose-500 hover:text-rose-600 text-[11px] font-semibold"
+                            >
+                              Remove
+                            </button>
+                          </div>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => setData((v) => ({ ...v, experience: v.experience.filter((_, j) => j !== i) }))}
-                          className="text-rose-500 hover:text-rose-600 text-[11px] font-semibold"
-                        >
-                          Remove
-                        </button>
+                        {x.description && (
+                          <p className="whitespace-pre-line text-[11px] leading-5 text-[var(--text-muted)]">{x.description}</p>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -736,36 +884,72 @@ export default function ApplyWizard({ position, user, initialDraft }) {
                         type="button"
                         onClick={() => {
                           if (project.name.trim()) {
-                            setData((v) => ({ ...v, projects: [...v.projects, project] }));
+                            if (projectEditIndex >= 0) {
+                              setData((v) => ({
+                                ...v,
+                                projects: v.projects.map((x, j) => (j === projectEditIndex ? project : x))
+                              }));
+                              setProjectEditIndex(-1);
+                            } else {
+                              setData((v) => ({ ...v, projects: [...v.projects, project] }));
+                            }
                             setProject({ name: '', description: '', link: '' });
                           }
                         }}
                         className="px-3.5 py-1.5 rounded-lg border border-[var(--surface-border)] bg-[var(--surface-card)] text-xs font-semibold hover:bg-[var(--surface-muted)]"
                       >
-                        + Add Project
+                        {projectEditIndex >= 0 ? 'Save Project' : '+ Add Project'}
                       </button>
                     </div>
 
                     {data.projects.map((p, i) => (
                       <div
                         key={i}
-                        className="flex items-center justify-between p-3 rounded-xl border border-[var(--surface-border)] bg-[var(--surface-card)] text-xs"
+                        className="p-3 rounded-xl border border-[var(--surface-border)] bg-[var(--surface-card)] text-xs space-y-1.5"
                       >
-                        <div>
-                          <span className="font-bold text-[var(--text-main)]">{p.name}</span>
-                          {p.link && (
-                            <span className="text-[var(--primary)] ml-2 truncate max-w-xs inline-block align-bottom">
-                              ({p.link})
-                            </span>
-                          )}
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <span className="font-bold text-[var(--text-main)]">{p.name}</span>
+                            {p.link && (
+                              <a
+                                href={p.link}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-[var(--primary)] ml-2 text-[11px] truncate inline-block align-bottom max-w-xs hover:underline"
+                              >
+                                {p.link}
+                              </a>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setProject({ name: p.name || '', description: p.description || '', link: p.link || '' });
+                                setProjectEditIndex(i);
+                              }}
+                              className="text-[var(--primary)] hover:underline text-[11px] font-semibold"
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setData((v) => ({ ...v, projects: v.projects.filter((_, j) => j !== i) }));
+                                if (projectEditIndex === i) {
+                                  setProjectEditIndex(-1);
+                                  setProject({ name: '', description: '', link: '' });
+                                }
+                              }}
+                              className="text-rose-500 hover:text-rose-600 text-[11px] font-semibold"
+                            >
+                              Remove
+                            </button>
+                          </div>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => setData((v) => ({ ...v, projects: v.projects.filter((_, j) => j !== i) }))}
-                          className="text-rose-500 hover:text-rose-600 text-[11px] font-semibold"
-                        >
-                          Remove
-                        </button>
+                        {p.description && (
+                          <p className="whitespace-pre-line text-[11px] leading-5 text-[var(--text-muted)]">{p.description}</p>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -937,7 +1121,7 @@ export default function ApplyWizard({ position, user, initialDraft }) {
                         ['Phone', data.personal.phone],
                         ['Location', data.personal.location],
                         ['Resume File', data.cvName || 'Not uploaded'],
-                        ['Cover Note', data.coverNote || 'None']
+                        ['Professional Summary', data.coverNote || 'None']
                       ]}
                     />
 
@@ -1135,6 +1319,39 @@ export default function ApplyWizard({ position, user, initialDraft }) {
           </div>
         </div>
       </main>
+
+      <Modal
+        isOpen={discardOpen}
+        onClose={() => !discarding && setDiscardOpen(false)}
+        title="Discard this application?"
+        description="The saved draft and everything entered so far will be deleted. This cannot be undone."
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setDiscardOpen(false)}
+              disabled={discarding}
+              className="px-4 py-2 rounded-xl border border-[var(--surface-border)] text-xs font-semibold text-[var(--text-main)] hover:bg-[var(--surface-muted)] disabled:opacity-50"
+            >
+              Keep application
+            </button>
+            <button
+              type="button"
+              onClick={discardApplication}
+              disabled={discarding}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 disabled:opacity-50"
+            >
+              {discarding && <LoaderCircle className="w-3.5 h-3.5 animate-spin" />}
+              Discard application
+            </button>
+          </>
+        }
+      >
+        <p className="text-sm text-[var(--text-main)] leading-6">
+          If you cannot complete the application now, discarding removes your draft so this position starts fresh
+          next time. Your uploaded CV stays on your profile.
+        </p>
+      </Modal>
     </div>
   );
 }

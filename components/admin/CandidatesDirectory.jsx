@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Search,
   SlidersHorizontal,
@@ -11,14 +12,16 @@ import {
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
-  ArrowUpRight,
+  ArrowRight,
   BookmarkCheck,
   XCircle,
   RefreshCw,
   Info,
   X,
+  Briefcase,
+  MapPin,
+  ChevronLeft,
 } from 'lucide-react';
-import AvatarInitials from '@/components/ui/AvatarInitials';
 import {
   PageHeader,
   SurfaceCard,
@@ -67,6 +70,7 @@ export default function CandidatesDirectory({
   initialQuery = '',
   initialStatus = 'all',
 }) {
+  const router = useRouter();
   const validTab = STATUS_TABS.some((t) => t.key === initialStatus) ? initialStatus : 'all';
 
   const [rows, setRows] = useState(initialCandidates);
@@ -91,6 +95,8 @@ export default function CandidatesDirectory({
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  // Position-first browsing: land on the positions grid unless a search/status link was followed.
+  const [browsePositions, setBrowsePositions] = useState(!initialQuery && validTab === 'all');
 
   const activeFilterCount = Object.values(filters).filter(Boolean).length;
 
@@ -249,6 +255,38 @@ export default function CandidatesDirectory({
     [rows]
   );
 
+  const positionStats = useMemo(
+    () =>
+      positions.map((p) => {
+        const list = rows.filter((a) => String(a.positionId) === String(p.id));
+        return {
+          ...p,
+          candidateCount: list.length,
+          pendingCount: list.filter((a) => ['submitted', 'ai_screening', 'in_review'].includes(a.status)).length,
+          progressingCount: list.filter((a) => ['shortlisted', 'interview', 'selected'].includes(a.status)).length,
+        };
+      }),
+    [positions, rows]
+  );
+
+  const activePosition =
+    positions.find((p) => String(p.id) === String(filters.position)) || null;
+
+  function openPosition(positionId) {
+    setFilters((f) => ({ ...f, position: String(positionId) }));
+    setBrowsePositions(false);
+    setTab('all');
+    setPage(1);
+    setSelected([]);
+  }
+
+  function backToPositions() {
+    setFilters((f) => ({ ...f, position: '' }));
+    setBrowsePositions(true);
+    setPage(1);
+    setSelected([]);
+  }
+
   const allPageSelected =
     paginated.length > 0 && paginated.every((item) => selected.includes(item.id));
 
@@ -270,17 +308,144 @@ export default function CandidatesDirectory({
     );
   };
 
+  /* Position-first browse view: pick a job position, then see its candidates. */
+  if (browsePositions && !filters.position) {
+    return (
+      <div className="space-y-5">
+        <PageHeader
+          breadcrumbs={[{ label: 'Recruitment', href: '/admin/dashboard' }, { label: 'Candidates' }]}
+          title="Candidates by Position"
+          description="Pick a job position to review every candidate who applied for it."
+          actions={
+            <button type="button" onClick={refresh} disabled={loading} className={HR_BTN_SECONDARY}>
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+              <span>Refresh</span>
+            </button>
+          }
+        />
+
+        {error && <ToastBanner tone="error" message={error} onDismiss={() => setError('')} />}
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {positionStats.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => openPosition(p.id)}
+              className="group flex flex-col justify-between gap-4 rounded-xl border border-[var(--surface-border)] bg-[var(--surface-card)] p-5 text-left shadow-soft transition-colors hover:border-[var(--primary)]/50 hover:bg-[var(--surface-muted)]/40"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--primary-border)] bg-[var(--primary-subtle)] text-[var(--primary-text)]">
+                  <Briefcase className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <span
+                  className={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                    String(p.status || 'open').toLowerCase() === 'open'
+                      ? 'bg-[var(--success-subtle)] text-[var(--success-fg)]'
+                      : 'bg-[var(--surface-muted)] text-[var(--text-muted)]'
+                  }`}
+                >
+                  {p.status || 'open'}
+                </span>
+              </div>
+
+              <div className="min-w-0">
+                <h2 className="truncate text-sm font-bold text-[var(--text-main)] group-hover:text-[var(--primary-text)]">
+                  {p.title}
+                </h2>
+                <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-[var(--text-muted)]">
+                  {p.department && <span className="truncate">{p.department}</span>}
+                  {p.department && p.location && <span aria-hidden="true">·</span>}
+                  {p.location && (
+                    <span className="inline-flex min-w-0 items-center gap-0.5 truncate">
+                      <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{p.location}</span>
+                    </span>
+                  )}
+                  {!p.department && !p.location && <span>No department set</span>}
+                </p>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 border-t border-[var(--surface-border)] pt-3 text-xs">
+                <span className="font-semibold text-[var(--text-main)]">
+                  {p.candidateCount} candidate{p.candidateCount === 1 ? '' : 's'}
+                </span>
+                <span className="inline-flex items-center gap-2 text-[var(--text-muted)]">
+                  {p.pendingCount > 0 && <span>{p.pendingCount} pending</span>}
+                  {p.progressingCount > 0 && <span>{p.progressingCount} progressing</span>}
+                  <ArrowRight
+                    className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                  />
+                </span>
+              </div>
+            </button>
+          ))}
+
+          <button
+            type="button"
+            onClick={() => setBrowsePositions(false)}
+            className="group flex flex-col justify-between gap-4 rounded-xl border border-dashed border-[var(--surface-border)] bg-[var(--surface-card)] p-5 text-left shadow-soft transition-colors hover:border-[var(--primary)]/50 hover:bg-[var(--surface-muted)]/40"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--surface-border)] bg-[var(--surface-muted)] text-[var(--text-muted)]">
+                <Users className="h-5 w-5" aria-hidden="true" />
+              </span>
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-sm font-bold text-[var(--text-main)] group-hover:text-[var(--primary-text)]">
+                All Candidates
+              </h2>
+              <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                Review every application across all positions
+              </p>
+            </div>
+            <div className="flex items-center justify-between gap-2 border-t border-[var(--surface-border)] pt-3 text-xs">
+              <span className="font-semibold text-[var(--text-main)]">
+                {rows.length} candidate{rows.length === 1 ? '' : 's'}
+              </span>
+              <ArrowRight
+                className="h-3.5 w-3.5 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
+            </div>
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-5">
       <PageHeader
-        breadcrumbs={[{ label: 'Recruitment', href: '/admin/dashboard' }, { label: 'Candidates' }]}
-        title="Candidate Management"
-        description="Search, filter, compare advisory AI match scores, and manage candidates through every hiring stage."
+        breadcrumbs={
+          activePosition
+            ? [
+                { label: 'Recruitment', href: '/admin/dashboard' },
+                { label: 'Candidates', href: '/admin/candidates' },
+                { label: activePosition.title },
+              ]
+            : [{ label: 'Recruitment', href: '/admin/dashboard' }, { label: 'Candidates' }]
+        }
+        title={activePosition ? activePosition.title : 'Candidate Management'}
+        description={
+          activePosition
+            ? `All candidates who applied for this position${activePosition.department ? ` (${activePosition.department})` : ''}.`
+            : 'Search, filter, compare advisory AI match scores, and manage candidates through every hiring stage.'
+        }
         actions={
-          <button type="button" onClick={refresh} disabled={loading} className={HR_BTN_SECONDARY}>
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-            <span>Refresh</span>
-          </button>
+          <>
+            {activePosition && (
+              <button type="button" onClick={backToPositions} className={HR_BTN_SECONDARY}>
+                <ChevronLeft className="w-4 h-4" />
+                <span>All Positions</span>
+              </button>
+            )}
+            <button type="button" onClick={refresh} disabled={loading} className={HR_BTN_SECONDARY}>
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+              <span>Refresh</span>
+            </button>
+          </>
         }
       />
 
@@ -645,7 +810,6 @@ export default function CandidatesDirectory({
                         {renderSortIcon('date')}
                       </button>
                     </th>
-                    <th className="px-4 py-3 text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--surface-border)]">
@@ -655,11 +819,21 @@ export default function CandidatesDirectory({
                     return (
                       <tr
                         key={a.id}
-                        className={`transition-colors ${
-                          isChecked ? 'bg-[var(--primary-subtle)]/60' : 'hover:bg-[var(--surface-muted)]/40'
+                        tabIndex={0}
+                        onClick={() => router.push(`/admin/candidates/${a.id}`)}
+                        onKeyDown={(ev) => {
+                          if (ev.key === 'Enter') router.push(`/admin/candidates/${a.id}`);
+                        }}
+                        className={`relative cursor-pointer transition-all duration-150 hover:z-10 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--primary)] ${
+                          isChecked ? 'bg-[var(--primary-subtle)]/60' : 'hover:bg-[var(--surface-muted)]/60'
                         }`}
                       >
-                        <td data-label="Select" className="px-4 py-3.5">
+                        <td
+                          data-label="Select"
+                          className="px-4 py-3.5"
+                          onClick={(ev) => ev.stopPropagation()}
+                          onKeyDown={(ev) => ev.stopPropagation()}
+                        >
                           <input
                             type="checkbox"
                             aria-label={`Select ${a.personal?.name || 'candidate'}`}
@@ -675,36 +849,33 @@ export default function CandidatesDirectory({
                           />
                         </td>
                         <td data-label="Candidate" className="px-4 py-3.5">
-                          <div className="flex items-start gap-3 min-w-0">
-                            <AvatarInitials name={a.personal?.name || 'Candidate'} size="sm" />
-                            <div className="min-w-0">
-                              <Link
-                                href={`/admin/candidates/${a.id}`}
-                                className="font-semibold text-[var(--text-main)] hover:text-[var(--primary-text)] truncate block"
-                              >
-                                {a.personal?.name || 'Unnamed candidate'}
-                              </Link>
-                              <p className="text-xs text-[var(--text-muted)] truncate">
-                                {a.personal?.email || 'No email'}
-                              </p>
-                              {Array.isArray(a.skills) && a.skills.length > 0 && (
-                                <div className="mt-1.5 flex flex-wrap gap-1">
-                                  {a.skills.slice(0, 3).map((skill) => (
-                                    <span
-                                      key={skill}
-                                      className="rounded border border-[var(--surface-border)] bg-[var(--surface-muted)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-muted)]"
-                                    >
-                                      {skill}
-                                    </span>
-                                  ))}
-                                  {a.skills.length > 3 && (
-                                    <span className="text-[10px] font-medium text-[var(--text-subtle)] px-1 py-0.5">
-                                      +{a.skills.length - 3}
-                                    </span>
-                                  )}
-                                </div>
-                              )}
-                            </div>
+                          <div className="min-w-0">
+                            <Link
+                              href={`/admin/candidates/${a.id}`}
+                              className="font-semibold text-[var(--text-main)] hover:text-[var(--primary-text)] truncate block"
+                            >
+                              {a.personal?.name || 'Unnamed candidate'}
+                            </Link>
+                            <p className="text-xs text-[var(--text-muted)] truncate">
+                              {a.personal?.email || 'No email'}
+                            </p>
+                            {Array.isArray(a.skills) && a.skills.length > 0 && (
+                              <div className="mt-1.5 flex flex-wrap gap-1">
+                                {a.skills.slice(0, 3).map((skill) => (
+                                  <span
+                                    key={skill}
+                                    className="rounded border border-[var(--surface-border)] bg-[var(--surface-muted)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-muted)]"
+                                  >
+                                    {skill}
+                                  </span>
+                                ))}
+                                {a.skills.length > 3 && (
+                                  <span className="text-[10px] font-medium text-[var(--text-subtle)] px-1 py-0.5">
+                                    +{a.skills.length - 3}
+                                  </span>
+                                )}
+                              </div>
+                            )}
                           </div>
                         </td>
                         <td data-label="Position" className="px-4 py-3.5">
@@ -716,22 +887,13 @@ export default function CandidatesDirectory({
                           )}
                         </td>
                         <td data-label="AI Match" className="px-4 py-3.5">
-                          <AiScoreIndicator score={score} showBar={true} />
+                          <AiScoreIndicator score={score} showBar={false} />
                         </td>
                         <td data-label="Status" className="px-4 py-3.5">
                           <HrStatusBadge status={a.status} />
                         </td>
                         <td data-label="Submitted" className="px-4 py-3.5 text-xs text-[var(--text-muted)] whitespace-nowrap">
                           {formatShortDate(a.submittedAt || a.createdAt)}
-                        </td>
-                        <td data-label="Action" className="px-4 py-3.5 sm:text-right">
-                          <Link
-                            href={`/admin/candidates/${a.id}`}
-                            className="inline-flex items-center gap-1 rounded-lg border border-[var(--surface-border)] bg-[var(--surface-card)] hover:bg-[var(--surface-muted)] px-3 py-1.5 text-xs font-semibold text-[var(--text-main)] transition-colors"
-                          >
-                            <span>Dossier</span>
-                            <ArrowUpRight className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-                          </Link>
                         </td>
                       </tr>
                     );

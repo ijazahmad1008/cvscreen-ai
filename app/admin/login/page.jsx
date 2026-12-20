@@ -3,7 +3,7 @@
 import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Shield, Mail, Lock, CircleArrowRight, AlertCircle } from 'lucide-react';
+import { Mail, Lock, CircleArrowRight, AlertCircle } from 'lucide-react';
 import BrandLogo from '@/components/ui/BrandLogo';
 
 function AdminLoginForm() {
@@ -44,13 +44,10 @@ function AdminLoginForm() {
   return (
     <div className="bg-[var(--surface-card)] border border-[var(--surface-border)] rounded-2xl p-5 sm:p-8 shadow-card space-y-6">
       <div className="text-center space-y-2">
-        <div className="w-12 h-12 rounded-2xl bg-purple-50 text-purple-600 dark:bg-purple-950/40 dark:text-purple-400 mx-auto flex items-center justify-center border border-purple-200 dark:border-purple-850 shadow-sm">
-          <Shield className="w-6 h-6" />
-        </div>
-        <h1 className="text-2xl font-bold font-heading text-[var(--text-main)]">
+        <h1 className="text-3xl sm:text-4xl font-bold font-heading tracking-tight text-[var(--text-main)]">
           HR Portal
         </h1>
-        <p className="text-xs text-[var(--text-muted)]">
+        <p className="text-sm text-[var(--text-muted)]">
           Sign in with your HR credentials
         </p>
       </div>

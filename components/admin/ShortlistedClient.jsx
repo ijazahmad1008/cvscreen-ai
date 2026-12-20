@@ -161,7 +161,7 @@ export default function ShortlistedClient({ rows = [] }) {
                       {a.position?.title || 'N/A'}
                     </td>
                     <td data-label="AI Match" className="px-4 py-3.5">
-                      <AiScoreIndicator score={getCandidateScore(a)} showBar={true} />
+                      <AiScoreIndicator score={getCandidateScore(a)} showBar={false} />
                     </td>
                     <td data-label="Stage" className="px-4 py-3.5">
                       <HrStatusBadge status={a.status} />

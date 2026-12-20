@@ -12,7 +12,7 @@ const loginSchema = z.object({
 });
 
 export async function POST(request) {
-  const throttle = rateLimit(request, 'login', { limit: 8, windowMs: 15 * 60_000 });
+  const throttle = rateLimit(request, 'login', { limit: 30, windowMs: 15 * 60_000 });
   if (!throttle.allowed) return NextResponse.json({ error: 'Too many login attempts. Please try again later.' }, { status: 429, headers: { 'Retry-After': String(throttle.retryAfter) } });
   try {
     const body = await request.json();

@@ -28,6 +28,7 @@ import {
 import NotificationBell from '@/components/notifications/NotificationBell';
 import ThemeToggle from '@/components/ui/ThemeToggle';
 import BrandLogo from '@/components/ui/BrandLogo';
+import HistoryNav from '@/components/ui/HistoryNav';
 
 const NAV_GROUPS = [
   {
@@ -68,17 +69,6 @@ const NAV_GROUPS = [
 ];
 
 const FLAT_NAV = NAV_GROUPS.flatMap((g) => g.items);
-
-function initials(name = 'HR') {
-  return (
-    String(name || 'HR')
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase())
-      .join('') || 'HR'
-  );
-}
 
 export default function AdminShell({ children, user = { name: 'HR User', email: '', role: 'hr' } }) {
   const pathname = usePathname();
@@ -285,7 +275,7 @@ export default function AdminShell({ children, user = { name: 'HR User', email: 
   );
 
   const renderSidebarContent = (isCompact) => (
-    <div className="flex h-full flex-col bg-[var(--sidebar-bg)] text-slate-300 select-none">
+    <div className="flex h-full flex-col bg-[var(--sidebar-bg)] text-[var(--sidebar-fg)] select-none">
       {/* Brand Header */}
       <div
         className={`flex h-16 shrink-0 items-center border-b border-[var(--sidebar-border)] ${
@@ -304,7 +294,7 @@ export default function AdminShell({ children, user = { name: 'HR User', email: 
           <div onClick={() => setSidebarOpen(false)} className="min-w-0">
             <BrandLogo
               href="/admin/dashboard"
-              light={true}
+              light={false}
               size="sm"
               showTagline={true}
               tagline="HR Recruitment"
@@ -317,7 +307,7 @@ export default function AdminShell({ children, user = { name: 'HR User', email: 
             onClick={toggleCollapsed}
             title="Collapse sidebar"
             aria-label="Collapse sidebar"
-            className="hidden lg:inline-flex items-center justify-center w-7 h-7 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+            className="hidden lg:inline-flex items-center justify-center w-7 h-7 rounded-md text-[var(--sidebar-fg)] hover:text-[var(--sidebar-fg-active)] hover:bg-[var(--sidebar-item-active)] transition-colors"
           >
             <PanelLeftClose size={16} />
           </button>
@@ -332,7 +322,7 @@ export default function AdminShell({ children, user = { name: 'HR User', email: 
             onClick={toggleCollapsed}
             title="Expand sidebar"
             aria-label="Expand sidebar"
-            className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+            className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-[var(--sidebar-fg)] hover:text-[var(--sidebar-fg-active)] hover:bg-[var(--sidebar-item-active)] transition-colors"
           >
             <PanelLeftOpen size={16} />
           </button>
@@ -347,11 +337,11 @@ export default function AdminShell({ children, user = { name: 'HR User', email: 
         {NAV_GROUPS.map((group) => (
           <div key={group.id} className="space-y-1">
             {!isCompact ? (
-              <p className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+              <p className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--sidebar-fg)]">
                 {group.label}
               </p>
             ) : (
-              <div className="mx-2 my-1 border-t border-slate-800/80 first:hidden" aria-hidden="true" />
+              <div className="mx-2 my-1 border-t border-[var(--sidebar-border)] first:hidden" aria-hidden="true" />
             )}
             {group.items.map(({ href, label, icon: Icon }) => {
               const active =
@@ -367,25 +357,25 @@ export default function AdminShell({ children, user = { name: 'HR User', email: 
                     isCompact ? 'justify-center h-10 w-full px-0' : 'gap-2.5 px-2.5 py-2'
                   } ${
                     active
-                      ? 'bg-[var(--sidebar-item-active)] text-white font-semibold'
-                      : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-100'
+                      ? 'bg-[var(--sidebar-item-active)] text-[var(--sidebar-fg-active)] font-semibold'
+                      : 'text-[var(--sidebar-fg)] hover:bg-[var(--sidebar-item-active)] hover:text-[var(--sidebar-fg-active)]'
                   }`}
                 >
                   {active && !isCompact && (
                     <span
-                      className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-blue-400"
+                      className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-[var(--primary)]"
                       aria-hidden="true"
                     />
                   )}
                   <Icon
                     size={17}
-                    className={`shrink-0 ${active ? 'text-blue-400' : 'text-slate-400 group-hover:text-slate-200'}`}
+                    className={`shrink-0 ${active ? 'text-[var(--primary)]' : 'text-[var(--sidebar-fg)] group-hover:text-[var(--sidebar-fg-active)]'}`}
                   />
                   {!isCompact && <span className="truncate">{label}</span>}
                   {isCompact && (
                     <span
                       role="tooltip"
-                      className="pointer-events-none absolute left-full ml-3 z-50 whitespace-nowrap rounded-md bg-slate-800 border border-slate-700 px-2.5 py-1 text-xs font-medium text-white shadow-lg opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150"
+                      className="pointer-events-none absolute left-full ml-3 z-50 whitespace-nowrap rounded-md bg-[var(--surface-elevated)] border border-[var(--surface-border)] px-2.5 py-1 text-xs font-medium text-[var(--text-main)] shadow-lg opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150"
                     >
                       {label}
                     </span>
@@ -411,22 +401,21 @@ export default function AdminShell({ children, user = { name: 'HR User', email: 
             setSidebarProfileOpen((v) => !v);
             setHeaderProfileOpen(false);
           }}
-          className={`flex w-full items-center rounded-lg border border-slate-800 bg-slate-900/80 hover:bg-slate-800/90 transition-colors ${
+          className={`flex w-full items-center rounded-lg border border-[var(--sidebar-border)] bg-[var(--surface-muted)] hover:bg-[var(--sidebar-item-active)] transition-colors ${
             isCompact ? 'justify-center p-1.5' : 'gap-2.5 p-2 text-left'
           }`}
         >
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#6D28D9] text-xs font-bold text-white">
-            {initials(user?.name)}
-          </span>
-          {!isCompact && (
+          {isCompact ? (
+            <UserCircle size={20} className="text-[var(--sidebar-fg)]" />
+          ) : (
             <>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-xs font-semibold text-white">
+                <span className="block truncate text-xs font-semibold text-[var(--sidebar-fg-active)]">
                   {user?.name || 'HR User'}
                 </span>
-                <span className="block truncate text-[11px] text-slate-400">{roleLabel}</span>
+                <span className="block truncate text-[11px] text-[var(--sidebar-fg)]">{roleLabel}</span>
               </span>
-              <ChevronDown size={14} className="text-slate-400 shrink-0" />
+              <ChevronDown size={14} className="text-[var(--sidebar-fg)] shrink-0" />
             </>
           )}
         </button>
@@ -434,19 +423,19 @@ export default function AdminShell({ children, user = { name: 'HR User', email: 
         {sidebarProfileOpen && (
           <div
             role="menu"
-            className={`absolute bottom-full mb-2 z-[70] rounded-xl border border-slate-700 bg-slate-900 p-1.5 text-white shadow-2xl ${
+            className={`absolute bottom-full mb-2 z-[70] rounded-xl border border-[var(--surface-border)] bg-[var(--surface-elevated)] p-1.5 text-[var(--text-main)] shadow-2xl ${
               isCompact ? 'left-2 w-52' : 'left-3 right-3'
             }`}
           >
-            <div className="border-b border-slate-800 px-2.5 py-2 mb-1">
-              <p className="truncate text-xs font-semibold text-white">{user?.name || 'HR User'}</p>
-              <p className="truncate text-[11px] text-slate-400">{user?.email || ''}</p>
+            <div className="border-b border-[var(--surface-border)] px-2.5 py-2 mb-1">
+              <p className="truncate text-xs font-semibold text-[var(--text-main)]">{user?.name || 'HR User'}</p>
+              <p className="truncate text-[11px] text-[var(--text-muted)]">{user?.email || ''}</p>
             </div>
             <Link
               role="menuitem"
               href="/admin/settings"
               onClick={() => setSidebarProfileOpen(false)}
-              className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-slate-200 hover:bg-slate-800"
+              className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-[var(--text-main)] hover:bg-[var(--surface-muted)]"
             >
               <UserCircle size={14} />
               <span>Account Settings</span>
@@ -456,7 +445,7 @@ export default function AdminShell({ children, user = { name: 'HR User', email: 
               type="button"
               onClick={logout}
               disabled={loggingOut}
-              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-rose-400 hover:bg-slate-800 disabled:opacity-50"
+              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-[var(--danger-fg)] hover:bg-[var(--danger-subtle)] disabled:opacity-50"
             >
               <LogOut size={14} />
               <span>{loggingOut ? 'Signing out...' : 'Sign Out'}</span>
@@ -502,7 +491,7 @@ export default function AdminShell({ children, user = { name: 'HR User', email: 
               type="button"
               onClick={() => setSidebarOpen(false)}
               aria-label="Close menu"
-              className="absolute right-3 top-4 inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white"
+              className="absolute right-3 top-4 inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--sidebar-fg)] hover:bg-[var(--sidebar-item-active)] hover:text-[var(--sidebar-fg-active)]"
             >
               <X size={18} />
             </button>
@@ -513,7 +502,7 @@ export default function AdminShell({ children, user = { name: 'HR User', email: 
       {/* Main Application Shell */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Global 64px Enterprise Header */}
-        <header className="sticky top-0 z-40 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-[var(--surface-border)] bg-[var(--surface-card)]/95 backdrop-blur-sm px-4 sm:px-6 transition-colors">
+        <header className="sticky top-0 z-40 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-[var(--surface-border)] bg-[var(--surface-card)] backdrop-blur-sm px-4 sm:px-6 transition-colors">
           <div className="flex min-w-0 flex-1 items-center gap-3">
             <button
               type="button"
@@ -524,6 +513,8 @@ export default function AdminShell({ children, user = { name: 'HR User', email: 
             >
               <Menu size={18} />
             </button>
+
+            <HistoryNav />
 
             {/* Keyboard-accessible Global Search */}
             <div ref={searchBoxRef} className="relative w-full max-w-md hidden sm:block">
@@ -548,7 +539,7 @@ export default function AdminShell({ children, user = { name: 'HR User', email: 
                   }}
                   aria-label="Search candidates, positions, skills, or HR pages"
                   placeholder="Search candidates, skills, or pages..."
-                  className="h-9 w-full rounded-lg border border-[var(--surface-border)] bg-[var(--surface-muted)]/70 pl-9 pr-14 text-xs text-[var(--text-main)] placeholder-[var(--text-subtle)] transition-colors focus:border-[var(--primary)] focus:bg-[var(--surface-card)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20"
+                  className="h-9 w-full rounded-lg border border-[var(--surface-border)] bg-[var(--surface-muted)] pl-9 pr-14 text-xs text-[var(--text-main)] placeholder-[var(--text-subtle)] transition-colors focus:border-[var(--primary)] focus:bg-[var(--surface-card)] focus:outline-none focus:ring-2 focus:ring-[var(--primary-border)]"
                 />
                 <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 hidden md:inline-flex items-center rounded border border-[var(--surface-border)] bg-[var(--surface-card)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-muted)]">
                   Ctrl K
@@ -640,15 +631,6 @@ export default function AdminShell({ children, user = { name: 'HR User', email: 
 
           {/* Right Utility Actions */}
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-            {/* Refined Semantic AI Status Indicator */}
-            <div
-              className="hidden md:inline-flex items-center gap-2 rounded-lg border border-[var(--success-border)] bg-[var(--success-subtle)] px-2.5 py-1.5 text-xs font-medium text-[var(--success-fg)]"
-              title="Automated CV extraction and weighted criteria scoring is operational"
-            >
-              <span className="h-2 w-2 rounded-full bg-[var(--success)]" aria-hidden="true" />
-              <span>AI Screening Active</span>
-            </div>
-
             <ThemeToggle />
             <NotificationBell audience="staff" />
 
@@ -663,16 +645,13 @@ export default function AdminShell({ children, user = { name: 'HR User', email: 
                 }}
                 className="flex items-center gap-2 rounded-lg p-1.5 hover:bg-[var(--surface-muted)] transition-colors"
               >
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#6D28D9] text-xs font-bold text-white">
-                  {initials(user?.name)}
-                </span>
-                <span className="hidden text-left sm:block">
+                <span className="text-left">
                   <span className="block max-w-[128px] truncate text-xs font-semibold text-[var(--text-main)]">
                     {user?.name || 'HR User'}
                   </span>
                   <span className="block text-[11px] text-[var(--text-muted)]">{roleLabel}</span>
                 </span>
-                <ChevronDown size={14} className="text-[var(--text-muted)] hidden sm:block" />
+                <ChevronDown size={14} className="text-[var(--text-muted)]" />
               </button>
               {headerProfileOpen && headerProfileMenu}
             </div>

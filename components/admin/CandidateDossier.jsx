@@ -4,10 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CircleArrowLeft, MoveRight, Mail, Phone, MapPin, Sparkles, RefreshCw, Download, CheckCircle2, AlertCircle, Trash2 } from "lucide-react";
 import { tokenizeHighlightedCvText } from "@/lib/utils/cvHighlight";
+import { extractSummaryFromText } from "@/lib/utils/cvText";
 import { formatPktDateTime } from "@/lib/utils/timezone";
+import PdfPreview from "@/components/ui/PdfPreview";
 import { HrStatusBadge, ConfirmDialog, DataSkeleton, SurfaceCard } from "@/components/admin/AdminUI";
 
 const HIGHLIGHT_STYLES = {
+  heading: "bg-indigo-200 text-slate-950 dark:bg-indigo-300 dark:text-slate-950 font-extrabold px-1 py-0.5 rounded",
   gpa: "bg-amber-200 text-slate-950 dark:bg-amber-400 dark:text-slate-950 font-bold px-1 py-0.5 rounded",
   skill: "bg-emerald-200 text-slate-950 dark:bg-emerald-400 dark:text-slate-950 font-semibold px-1 py-0.5 rounded",
   education: "bg-violet-200 text-slate-950 dark:bg-violet-300 dark:text-slate-950 font-semibold px-1 py-0.5 rounded",
@@ -104,7 +107,17 @@ export default function CandidateDossier({ id }) {
   const { candidate: a, position: p, screenings = [], extraction: e, notes = [], events = [] } = data;
   const s = screenings[0];
   const score = s?.finalScore ?? s?.score ?? a.screeningScore;
+  const numericScore = score != null && score !== '' ? Number(score) : null;
+  const verdict =
+    numericScore == null || Number.isNaN(numericScore)
+      ? null
+      : numericScore >= 80
+        ? { label: "Strong", className: "text-emerald-600 dark:text-emerald-400" }
+        : numericScore >= 60
+          ? { label: "Moderate", className: "text-amber-600 dark:text-amber-400" }
+          : { label: "Weak", className: "text-rose-600 dark:text-rose-400" };
   const resumeUrl = a.cvId ? `/api/applications/cv/${a.cvId}` : null;
+  const isDocxCv = /\.docx$/i.test(a.cvName || '');
   const highlightSkills = [
     ...(a.skills || []),
     ...(p?.requiredSkills || []),
@@ -119,42 +132,33 @@ export default function CandidateDossier({ id }) {
       </Link>
       <section className="rounded-2xl border border-[var(--surface-border)] bg-[var(--surface-card)] p-6">
         <div className="flex flex-wrap items-start justify-between gap-5">
-          <div className="flex gap-4 items-center">
-            <div className="h-16 w-16 rounded-2xl bg-blue-600 text-white shadow-sm grid place-items-center text-2xl font-black">
-              {(a.personal?.name || "C")
-                .split(" ")
-                .map((x) => x[0])
-                .slice(0, 2)
-                .join("")}
-            </div>
-            <div>
-              <h1 className="text-2xl font-black text-[var(--text-main)]">{a.personal?.name}</h1>
-              <p className="text-sm text-[var(--text-muted)]">
-                {p?.title || "Applicant"} · {a.trackingId}
-              </p>
-              <div className="flex flex-wrap gap-3 mt-2 text-xs text-[var(--text-muted)]">
-                <span className="inline-flex items-center gap-1">
-                  <Mail size={13} />
-                  {a.personal?.email}
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <Phone size={13} />
-                  {a.personal?.phone || "No phone"}
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <MapPin size={13} />
-                  {a.personal?.location || a.personal?.city || "—"}
-                </span>
-              </div>
+          <div className="min-w-0">
+            <h1 className="text-2xl font-black text-[var(--text-main)]">{a.personal?.name}</h1>
+            <p className="text-sm text-[var(--text-muted)]">
+              {p?.title || "Applicant"} · {a.trackingId}
+            </p>
+            <div className="flex flex-wrap gap-3 mt-2 text-xs text-[var(--text-muted)]">
+              <span className="inline-flex items-center gap-1">
+                <Mail size={13} />
+                {a.personal?.email}
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <Phone size={13} />
+                {a.personal?.phone || "No phone"}
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <MapPin size={13} />
+                {a.personal?.location || a.personal?.city || "—"}
+              </span>
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <div className="text-center rounded-xl bg-slate-900 text-white dark:bg-slate-800 dark:text-white border border-slate-700 px-4 py-2 shadow-sm">
-              <div className="text-2xl font-black">
-                {score ?? "—"}
-                {score != null ? "%" : ""}
+            <div className="min-w-[96px] rounded-xl border border-[var(--surface-border)] bg-[var(--surface-muted)] px-4 py-2.5 text-center">
+              <div className="text-[10px] uppercase font-bold tracking-wider text-[var(--text-muted)]">AI Match</div>
+              <div className="text-lg font-black leading-tight text-[var(--text-main)]">
+                {numericScore != null ? `${numericScore}%` : "—"}
               </div>
-              <div className="text-[10px] uppercase font-bold tracking-wider text-slate-300">Advisory match</div>
+              {verdict && <div className={`text-xs font-bold ${verdict.className}`}>{verdict.label}</div>}
             </div>
             <HrStatusBadge status={a.status} className="px-3 py-1.5 text-xs" />
           </div>
@@ -246,7 +250,7 @@ export default function CandidateDossier({ id }) {
       {tab === "Overview" && (
         <div className="grid lg:grid-cols-2 gap-4">
           <Panel title="Professional summary">
-            <p className="text-sm leading-7 text-[var(--text-main)]">{a.coverNote || "No professional summary supplied."}</p>
+            <p className="text-sm leading-7 text-[var(--text-main)]">{a.coverNote || e?.extracted?.summary || extractSummaryFromText(e?.text) || "No professional summary supplied."}</p>
           </Panel>
           <Panel title="Education">
             <p className="font-bold text-[var(--text-main)]">{a.education?.degree || "—"}</p>
@@ -332,16 +336,14 @@ export default function CandidateDossier({ id }) {
                     <Download size={13} /> Download Original CV
                   </a>
                 </div>
-                {a.cvName?.toLowerCase().endsWith(".pdf") ? (
+                {isDocxCv ? (
                   <iframe
-                    title="Candidate resume"
-                    src={`${resumeUrl}?inline=1`}
+                    title="Candidate resume preview"
+                    src={`${resumeUrl}?format=html`}
                     className="w-full h-[420px] sm:h-[680px] rounded-xl border border-[var(--surface-border)] bg-white"
                   />
                 ) : (
-                  <div className="rounded-xl border border-[var(--surface-border)] p-6 text-sm text-[var(--text-main)]">
-                    DOCX preview is shown in the extracted-text panel. Use the Download button above to open the original file.
-                  </div>
+                  <PdfPreview src={resumeUrl} />
                 )}
               </>
             ) : (
@@ -353,6 +355,7 @@ export default function CandidateDossier({ id }) {
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--surface-border)]">
                   <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                    <span className="rounded px-2 py-0.5 font-extrabold bg-indigo-200 dark:bg-indigo-300 text-slate-950">Section Heading</span>
                     <span className="rounded px-2 py-0.5 font-bold bg-amber-200 dark:bg-amber-400 text-slate-950">GPA / Score</span>
                     <span className="rounded px-2 py-0.5 font-semibold bg-emerald-200 dark:bg-emerald-400 text-slate-950">Skills</span>
                     <span className="rounded px-2 py-0.5 font-semibold bg-violet-200 dark:bg-violet-300 text-slate-950">Education</span>
@@ -388,9 +391,6 @@ export default function CandidateDossier({ id }) {
       )}
       {tab === "AI Analysis" && (() => {
         const recMeta = s?.recommendation ? recommendationLabels[s.recommendation] : null;
-        const breakdownItems = Array.isArray(s?.breakdown) && s.breakdown.length
-          ? s.breakdown
-          : Object.entries(s?.components || {}).map(([k, v]) => ({ key: k, label: k, weight: null, score: Number(v) || 0, points: null }));
         const skillsCriterion = Array.isArray(s?.breakdown) ? s.breakdown.find((b) => b.key === "skills") : null;
         const skillRows = skillsCriterion
           ? [
@@ -433,28 +433,6 @@ export default function CandidateDossier({ id }) {
             </button>
           </Panel>
           <div className="grid md:grid-cols-2 gap-4">
-            <Panel title="Criterion breakdown">
-              {breakdownItems.length ? breakdownItems.map((item) => (
-                <div key={item.key} className="mb-4 last:mb-0">
-                  <div className="flex justify-between text-xs mb-1.5 gap-2 text-[var(--text-main)]">
-                    <span className="capitalize font-semibold">
-                      {item.label}
-                      {item.weight != null && <span className="text-[var(--text-muted)] font-normal"> (weight {item.weight}%)</span>}
-                    </span>
-                    <b className="text-slate-900 dark:text-white">
-                      {item.score}%
-                      {item.points != null && <span className="text-[var(--text-muted)] font-normal"> · {item.points} pts</span>}
-                    </b>
-                  </div>
-                  <div className="h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 border border-slate-300/60 dark:border-slate-700 overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-blue-600 dark:bg-sky-400"
-                      style={{ width: `${Math.min(100, Number(item.score) || 0)}%` }}
-                    />
-                  </div>
-                </div>
-              )) : <p className="text-sm text-[var(--text-muted)]">No criterion breakdown available yet.</p>}
-            </Panel>
             <Panel title="Skill match matrix">
               {skillRows.length ? skillRows.map((row) => (
                 <div key={row.name} className="flex items-center justify-between border-b border-[var(--surface-border)] py-2 text-sm last:border-0 text-[var(--text-main)]">

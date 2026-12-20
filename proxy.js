@@ -97,7 +97,7 @@ export async function proxy(request) {
   }
 
   // 5. Applicant Auth routes (/login, /signup) - clear stale cookie if expired=1;
-  // if already signed in with a safe ?redirect=..., forward directly so users are not asked to sign in again.
+  // anyone already signed in is sent straight on instead of seeing the auth forms again.
   if (pathname === '/login' || pathname === '/signup') {
     if (request.nextUrl.searchParams.get('expired') === '1') {
       const res = nextWithPortal(request, 'applicant');
@@ -106,15 +106,13 @@ export async function proxy(request) {
     }
     if (applicantSession) {
       const requested = request.nextUrl.searchParams.get('redirect') || '';
-      if (
+      const isSafeRedirect =
         requested.startsWith('/') &&
         !requested.startsWith('//') &&
         !requested.startsWith('/login') &&
         !requested.startsWith('/signup') &&
-        !requested.startsWith('/admin')
-      ) {
-        return NextResponse.redirect(new URL(requested, request.url));
-      }
+        !requested.startsWith('/admin');
+      return NextResponse.redirect(new URL(isSafeRedirect ? requested : '/applications', request.url));
     }
     return nextWithPortal(request, 'applicant');
   }

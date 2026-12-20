@@ -63,7 +63,7 @@ function LoginForm() {
     <div className="bg-[var(--surface-card)] border border-[var(--surface-border)] rounded-2xl p-5 sm:p-8 shadow-card space-y-6">
       <div className="text-center space-y-2">
         <h1 className="text-2xl font-bold font-heading text-[var(--text-main)]">
-          Welcome Back
+          Sign In
         </h1>
         <p className="text-xs text-[var(--text-muted)]">
           Sign in to manage your applications and track your hiring status

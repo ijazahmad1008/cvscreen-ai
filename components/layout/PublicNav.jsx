@@ -7,6 +7,7 @@ import { Search, Menu, X } from 'lucide-react';
 import BrandLogo from '../ui/BrandLogo';
 import ThemeToggle from '../ui/ThemeToggle';
 import AvatarInitials from '../ui/AvatarInitials';
+import HistoryNav from '../ui/HistoryNav';
 import NotificationBell from '@/components/notifications/NotificationBell';
 
 export default function PublicNav({ user = null }) {
@@ -44,9 +45,10 @@ export default function PublicNav({ user = null }) {
         {/* Brand Logo */}
         <div className="flex items-center gap-4 lg:gap-6 min-w-0">
           <BrandLogo size="md" showTagline={false} />
+          <HistoryNav className="hidden sm:inline-flex" />
 
           {/* Desktop Navigation Links */}
-          <nav className="hidden md:flex items-center gap-1 text-xs font-semibold">
+          <nav className="hidden lg:flex items-center gap-0.5 text-xs font-semibold whitespace-nowrap">
             {navLinks.map((link) => {
               const isActive = pathname === link.href;
               return (
@@ -54,7 +56,7 @@ export default function PublicNav({ user = null }) {
                   key={link.href}
                   href={link.href}
                   prefetch={link.href === '/applications' ? false : undefined}
-                  className={`px-3 py-2 rounded-xl transition-colors ${
+                  className={`whitespace-nowrap px-2.5 py-2 rounded-xl transition-colors ${
                     isActive
                       ? 'text-[var(--primary)] bg-[var(--primary-subtle)]'
                       : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--surface-muted)]'
@@ -68,7 +70,7 @@ export default function PublicNav({ user = null }) {
         </div>
 
         {/* Right Search & Actions (Desktop) */}
-        <div className="hidden lg:flex items-center gap-3 flex-1 max-w-xs">
+        <div className="hidden xl:flex items-center gap-3 w-40 2xl:w-56 shrink-0">
           <form action="/positions" method="get" className="relative w-full">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-subtle)] pointer-events-none" />
             <input
@@ -94,7 +96,7 @@ export default function PublicNav({ user = null }) {
             <div className="hidden md:flex items-center gap-2">
               <Link href="/profile" className="flex items-center gap-2 pl-1 pr-3 py-1 rounded-full border border-[var(--surface-border)] hover:bg-[var(--surface-muted)] transition-colors">
                 <AvatarInitials name={user.name || 'User'} size="sm" />
-                <span className="text-xs font-semibold text-[var(--text-main)] hidden sm:inline">{user.name}</span>
+                <span className="text-xs font-semibold text-[var(--text-main)] hidden xl:inline">{user.name}</span>
               </Link>
               <button type="button" onClick={handleLogout} disabled={isLoggingOut} className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-[var(--surface-border)] text-[var(--text-main)] hover:bg-[var(--surface-muted)] disabled:opacity-60">
                 {isLoggingOut ? 'Signing out...' : 'Sign Out'}
@@ -112,7 +114,7 @@ export default function PublicNav({ user = null }) {
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--surface-border)] bg-[var(--surface-card)] text-[var(--text-muted)] hover:text-[var(--text-main)] focus:outline-none"
+            className="lg:hidden inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--surface-border)] bg-[var(--surface-card)] text-[var(--text-muted)] hover:text-[var(--text-main)] focus:outline-none"
             aria-label="Toggle navigation menu"
             aria-expanded={mobileMenuOpen}
           >
@@ -123,7 +125,7 @@ export default function PublicNav({ user = null }) {
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-t border-[var(--surface-border)] bg-[var(--surface-card)] px-4 py-4 space-y-3 shadow-lg">
+        <div className="lg:hidden border-t border-[var(--surface-border)] bg-[var(--surface-card)] px-4 py-4 space-y-3 shadow-lg">
           <form action="/positions" method="get" className="relative w-full" onSubmit={() => setMobileMenuOpen(false)}>
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-subtle)] pointer-events-none" />
             <input

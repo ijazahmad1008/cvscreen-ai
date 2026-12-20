@@ -264,7 +264,7 @@ export function HrStatusBadge({ status, kind = 'application', className = '' }) 
 export function AiScoreIndicator({ score, showBar = true, compact = false }) {
   if (score === null || score === undefined || Number.isNaN(Number(score))) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-md border border-[var(--surface-border)] bg-[var(--surface-muted)] px-2 py-0.5 text-xs font-medium text-[var(--text-muted)]">
+      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-[var(--surface-border)] bg-[var(--surface-muted)] px-2 py-0.5 text-xs font-medium text-[var(--text-muted)]">
         Pending
       </span>
     );
@@ -275,15 +275,17 @@ export function AiScoreIndicator({ score, showBar = true, compact = false }) {
       ? { badge: TONE_CLASSES.success, bar: 'bg-emerald-600 dark:bg-emerald-400', label: 'Strong' }
       : n >= 60
       ? { badge: TONE_CLASSES.info, bar: 'bg-sky-600 dark:bg-sky-400', label: 'Moderate' }
-      : n >= 40
-      ? { badge: TONE_CLASSES.warning, bar: 'bg-amber-600 dark:bg-amber-400', label: 'Partial' }
-      : { badge: TONE_CLASSES.danger, bar: 'bg-rose-600 dark:bg-rose-400', label: 'Low' };
+      : { badge: TONE_CLASSES.danger, bar: 'bg-rose-600 dark:bg-rose-400', label: 'Weak' };
 
   return (
-    <div className="inline-flex items-center gap-2.5" title={`Advisory AI match score: ${n}% (${level.label} alignment)`}>
-      <span className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-bold tabular-nums ${level.badge}`}>
+    <div className="inline-flex items-center gap-2.5" title={`Advisory AI match score: ${n}% (${level.label})`}>
+      <span
+        className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md border px-2 py-0.5 text-xs font-bold tabular-nums ${
+          compact ? '' : 'w-[120px]'
+        } ${level.badge}`}
+      >
         <span>{n}%</span>
-        {!compact && <span className="font-medium opacity-85 hidden sm:inline">· {level.label}</span>}
+        {!compact && <span className="font-medium opacity-85">{level.label}</span>}
       </span>
       {showBar && (
         <div className="hidden md:block w-14 h-1.5 rounded-full bg-[var(--surface-muted)] overflow-hidden border border-[var(--surface-border)]/60" aria-hidden="true">

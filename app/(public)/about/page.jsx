@@ -21,6 +21,8 @@ import {
   Cpu
 } from 'lucide-react';
 import PublicNav from '@/components/layout/PublicNav';
+import ApplicantShell from '@/components/layout/ApplicantShell';
+import HelpDirectory from '@/components/about/HelpDirectory';
 import BrandLogo from '@/components/ui/BrandLogo';
 import LinkedInIcon from '@/components/ui/LinkedInIcon';
 import { getCurrentUser } from '@/lib/auth/guards';
@@ -34,12 +36,8 @@ export default async function AboutAndHelpPage() {
   const user = await getCurrentUser();
   const c = COMPANY_PROFILE;
 
-  return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg-app)] text-[var(--text-main)] transition-colors">
-      <PublicNav user={user} />
-
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
-        {/* Hero Company Overview */}
+  const sections = (
+    <>
         <section className="rounded-3xl border border-[var(--surface-border)] bg-[var(--surface-card)] p-6 sm:p-10 shadow-soft">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
@@ -395,6 +393,74 @@ export default async function AboutAndHelpPage() {
             </Link>
           </div>
         </section>
+    </>
+  );
+
+  // Applicants get the same Help & Directory page as the HR portal, inside their own shell.
+  if (user?.role === 'applicant') {
+    const applicantWorkflows = [
+      {
+        step: '01',
+        title: 'Complete Your Profile',
+        body: 'Add your contact details, education and skills once in Profile - every internship application is pre-filled from it.',
+        href: '/profile',
+        action: 'Open Profile',
+      },
+      {
+        step: '02',
+        title: 'Upload Your CV',
+        body: 'Attach your latest PDF or DOCX resume. It is verified, stored securely, and used to auto-fill your applications.',
+        href: '/resume',
+        action: 'Manage Resume',
+      },
+      {
+        step: '03',
+        title: 'Explore & Apply for Internships',
+        body: 'Browse open internships, open a position you like, and submit an application using your saved details.',
+        href: '/positions',
+        action: 'Explore Internships',
+      },
+      {
+        step: '04',
+        title: 'Track Your Applications',
+        body: 'Follow each application from submission through review, shortlisting, interviews, and the final decision.',
+        href: '/applications',
+        action: 'My Applications',
+      },
+      {
+        step: '05',
+        title: 'Public Tracking Lookup',
+        body: 'Check an application status with your tracking ID and email, even without signing in.',
+        href: '/track',
+        action: 'Track Application',
+      },
+      {
+        step: '06',
+        title: 'Manage Account & Settings',
+        body: 'Adjust notification preferences, privacy options, and account settings for your applicant workspace.',
+        href: '/settings',
+        action: 'Open Settings',
+      },
+    ];
+
+    return (
+      <ApplicantShell user={user}>
+        <HelpDirectory
+          breadcrumbs={[{ label: 'Applicant', href: '/' }, { label: 'About & Help' }]}
+          title="About & Help"
+          description={`Official ${c.legalName} leadership directory, technical department leads, campus contacts, and application guidance.`}
+          workflows={applicantWorkflows}
+          workflowTitle="Application Workflow Guide"
+        />
+      </ApplicantShell>
+    );
+  }
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[var(--bg-app)] text-[var(--text-main)] transition-colors">
+      <PublicNav user={user} />
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-10 space-y-10">
+        {sections}
       </main>
 
       <footer className="bg-[#0B1530] text-slate-300 py-8 border-t border-slate-800">

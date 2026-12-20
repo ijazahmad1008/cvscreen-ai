@@ -57,17 +57,11 @@ export async function GET(request) {
     indicativeMatch = Math.round((matched.length / Math.max(1, required.length)) * 100);
   }
 
-  // Map internal status to public applicant timeline
-  const statusLevels = {
-    submitted: 1,
-    ai_screening: 2,
-    in_review: 2,
-    shortlisted: 3,
-    interview: 4,
-    selected: 5,
-    rejected: 5,
-  };
-  const currentLevel = statusLevels[app.status] || 1;
+  // Simple public timeline: submitted -> waiting for response -> interview (then the outcome)
+  const isRejected = app.status === 'rejected';
+  const isSelected = app.status === 'selected';
+  const interviewScheduled = Boolean(latestInterview) || app.status === 'interview' || isSelected;
+  const decided = isRejected || isSelected;
 
   const timeline = [
     {
@@ -75,43 +69,48 @@ export async function GET(request) {
       title: 'Application Submitted',
       date: formatPktDate(app.submittedAt, 'Submitted'),
       description: 'Your CV and application were received into the intake pipeline.',
-      status: currentLevel >= 1 ? 'completed' : 'pending',
+      status: 'completed',
     },
     {
       id: 2,
-      title: 'Application Review',
-      date: app.status !== 'submitted' ? 'Review completed' : null,
-      description: 'Our recruitment team is reviewing your academic credentials and technical skills.',
-      status: currentLevel > 2 ? 'completed' : currentLevel === 2 ? 'upcoming' : 'pending',
-    },
-    {
-      id: 3,
-      title: 'Shortlisted for Review',
-      date: null,
-      description: 'Reviewer moved application to position shortlist.',
-      status: currentLevel > 3 ? 'completed' : currentLevel === 3 ? 'completed' : 'pending',
-    },
-    {
-      id: 4,
-      title: 'Interview Stage',
-      date: latestInterview ? `${latestInterview.date} · ${latestInterview.time}` : null,
-      description: latestInterview
-        ? `${latestInterview.mode} · ${latestInterview.mode === 'On-site' ? `Location: ${latestInterview.location}` : `Link: ${latestInterview.meetingLink}`}${latestInterview.notes ? ` · ${latestInterview.notes}` : ''}`
-        : 'Technical evaluation and discussion with hiring coordinator.',
-      status: currentLevel > 4 ? 'completed' : currentLevel === 4 ? 'upcoming' : 'pending',
-    },
-    {
-      id: 5,
-      title: 'Final Decision',
-      date: null,
-      description: app.status === 'rejected'
-        ? 'Application process concluded.'
-        : app.status === 'selected'
-        ? 'Congratulations! You have been selected for this internship position.'
-        : 'Final outcome will be posted following interviews.',
-      status: app.status === 'rejected' ? 'rejected' : app.status === 'selected' ? 'completed' : 'pending',
+      title: 'Waiting for Response',
+      date: decided ? 'Reviewed' : 'In progress',
+      description: decided
+        ? 'Our recruitment team finished reviewing your application.'
+        : 'Our team is reviewing your application. If you are shortlisted, an interview invitation will be sent to you.',
+      status: decided || interviewScheduled ? 'completed' : 'upcoming',
     },
   ];
+
+  if (!isRejected || latestInterview) {
+    timeline.push({
+      id: 3,
+      title: 'Interview Scheduled',
+      date: latestInterview ? `${latestInterview.date} · ${latestInterview.time}` : 'Pending',
+      description: latestInterview
+        ? `${latestInterview.mode} · ${latestInterview.mode === 'On-site' ? `Location: ${latestInterview.location}` : `Link: ${latestInterview.meetingLink}`}`
+        : 'No interview scheduled yet. You will be notified when one is arranged.',
+      status: latestInterview ? 'completed' : app.status === 'interview' ? 'upcoming' : 'pending',
+    });
+  }
+
+  if (isRejected) {
+    timeline.push({
+      id: 4,
+      title: 'Decision Reached',
+      date: 'Decided',
+      description: 'Thank you for your interest. We encourage you to apply for future internship cycles.',
+      status: 'rejected',
+    });
+  } else if (isSelected) {
+    timeline.push({
+      id: 4,
+      title: 'Selected',
+      date: 'Decided',
+      description: 'Congratulations! You have been selected for this internship position.',
+      status: 'completed',
+    });
+  }
 
   return NextResponse.json({
     trackingId: app.trackingId,
