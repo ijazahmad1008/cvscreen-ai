@@ -177,11 +177,15 @@ export default function ApplyWizard({ position, user, initialDraft }) {
   }
 
   async function extractCvDetails(cvId, { jumpToReview = false } = {}) {
+  
+    // Connect the frontend with the backend through an API.
     const extractionResponse = await fetch('/api/applications/extract', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ cvId })
     });
+
+    
     let extractionResult = {};
     try {
       extractionResult = await extractionResponse.json();
